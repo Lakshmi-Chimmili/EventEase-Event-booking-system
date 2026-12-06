@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
 import { PGlite } from '@electric-sql/pglite';
@@ -55,8 +56,12 @@ export async function createDatabase(options = {}) {
     };
   }
 
-  // Local persisted PGlite fallback when DATABASE_URL is not configured
-  const dataDir = options.pgliteDir ?? process.env.PGLITE_DIR ?? path.resolve(process.cwd(), 'data', 'pgdata');
+  // Local persisted PGlite fallback when DATABASE_URL is not configured.
+  // Store in os.tmpdir() by default to avoid OneDrive/cloud-sync file locks on Windows.
+  const dataDir =
+    options.pgliteDir ??
+    process.env.PGLITE_DIR ??
+    path.join(os.tmpdir(), 'eventease-pgdata');
   if (dataDir !== 'memory://' && !dataDir.startsWith('memory://')) {
     fs.mkdirSync(dataDir, { recursive: true });
   }
