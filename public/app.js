@@ -5,6 +5,8 @@ const state = {
   holds: [],
   bookings: [],
   searchQuery: '',
+  selectedCategory: 'All',
+  bookingStatusFilter: 'ALL',
   idempotencyKeys: new Map(),
 };
 
@@ -67,6 +69,7 @@ function switchTab(tabName) {
   const titles = {
     dashboard: ['Dashboard', `Hello ${state.user?.name || ''}, here is your live booking overview.`],
     events: ['All Events', 'Browse limited-capacity events and place live seat holds'],
+    calendar: ['Calendar', 'Monthly schedule of limited-capacity events'],
     bookings: ['My Bookings', 'Confirm active holds before TTL expires or cancel to release seats'],
     create: ['Create Event', 'Launch a new limited-capacity event'],
   };
@@ -99,8 +102,10 @@ async function loadEvents() {
   const data = await api('/api/events');
   state.events = data.events;
   renderDashboardAnalytics();
+  renderCategoryPills();
   renderEvents();
   renderFeaturedEvent();
+  renderFullCalendar();
 }
 
 async function loadMyBookings() {
@@ -217,28 +222,82 @@ function eventCardHtml(ev, idx) {
   `;
 }
 
+function getEventCategory(ev) {
+  const desc = String(ev.description || '');
+  const parts = desc.split('•');
+  if (parts.length > 1 && parts[0].trim()) {
+    return parts[0].trim();
+  }
+  return 'General';
+}
+
+function renderCategoryPills() {
+  const categories = ['All', ...new Set(state.events.map(getEventCategory))];
+  const html = categories
+    .map(
+      (cat) =>
+        `<button class="filter-pill ${state.selectedCategory === cat ? 'active' : ''}" data-category="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+    )
+    .join('');
+
+  $('#dashboard-category-pills').innerHTML = html;
+  $('#events-category-pills').innerHTML = html;
+}
+
 function renderEvents() {
   const q = state.searchQuery.trim().toLowerCase();
-  const filtered = state.events.filter(
-    (ev) =>
+  const filtered = state.events.filter((ev) => {
+    const matchesSearch =
       ev.name.toLowerCase().includes(q) ||
       (ev.description || '').toLowerCase().includes(q) ||
-      ev.organizer_name.toLowerCase().includes(q)
-  );
+      ev.organizer_name.toLowerCase().includes(q);
+    const matchesCategory =
+      state.selectedCategory === 'All' || getEventCategory(ev) === state.selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
 
   const emptyHtml = `<div class="card"><p class="muted">${
     state.events.length === 0
       ? 'No events yet. Click "+ Add Event" to publish your first event!'
-      : 'No events match your search.'
+      : 'No events match your current filter.'
   }</p></div>`;
 
-  $('#events-list').innerHTML = filtered.length
+  const cardsHtml = filtered.length
     ? filtered.map((ev, i) => eventCardHtml(ev, i)).join('')
     : emptyHtml;
 
-  $('#dashboard-events-list').innerHTML = filtered.length
-    ? filtered.slice(0, 3).map((ev, i) => eventCardHtml(ev, i)).join('')
-    : emptyHtml;
+  $('#events-list').innerHTML = cardsHtml;
+  $('#dashboard-events-list').innerHTML = cardsHtml;
+}
+
+function renderFullCalendar() {
+  const grid = $('#full-calendar-grid');
+  if (!grid) return;
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = now.getDate();
+  $('#full-calendar-title').textContent = `${now.toLocaleString('en-US', { month: 'long', year: 'numeric' })} — Event Schedule`;
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const dows = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  let html = dows.map((d) => `<div class="full-cal-dow">${d}</div>`).join('');
+  for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dayEvents = state.events.filter((_, idx) => ((idx * 3 + 3) % daysInMonth) + 1 === d);
+    html += `
+      <div class="full-cal-cell ${d === today ? 'today' : ''}">
+        <span class="full-cal-date">${d}</span>
+        ${dayEvents
+          .map((ev) => `<div class="full-cal-chip" title="${escapeHtml(ev.name)}">${escapeHtml(ev.name)}</div>`)
+          .join('')}
+      </div>
+    `;
+  }
+  grid.innerHTML = html;
 }
 
 function renderFeaturedEvent() {
@@ -396,10 +455,15 @@ function renderHoldsAndBookings() {
   badgeEl.textContent = activeCount;
   badgeEl.classList.toggle('hidden', activeCount === 0);
 
-  if (state.holds.length === 0) {
-    holdsEl.innerHTML = `<div class="card"><p class="muted">You have no seat holds yet.</p></div>`;
+  const filteredHolds =
+    state.bookingStatusFilter === 'ALL'
+      ? state.holds
+      : state.holds.filter((h) => h.status === state.bookingStatusFilter);
+
+  if (filteredHolds.length === 0) {
+    holdsEl.innerHTML = `<div class="card"><p class="muted">No holds match this filter.</p></div>`;
   } else {
-    holdsEl.innerHTML = state.holds
+    holdsEl.innerHTML = filteredHolds
       .map((h) => {
         const badgeClass = `badge-${h.status.toLowerCase()}`;
         const isActive = h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now();
@@ -436,10 +500,15 @@ function renderHoldsAndBookings() {
       .join('');
   }
 
-  if (state.bookings.length === 0) {
-    bookingsEl.innerHTML = `<div class="card"><p class="muted">You have no confirmed bookings yet.</p></div>`;
+  const filteredBookings =
+    state.bookingStatusFilter === 'ALL'
+      ? state.bookings
+      : state.bookings.filter((b) => b.status === state.bookingStatusFilter);
+
+  if (filteredBookings.length === 0) {
+    bookingsEl.innerHTML = `<div class="card"><p class="muted">No bookings match this filter.</p></div>`;
   } else {
-    bookingsEl.innerHTML = state.bookings
+    bookingsEl.innerHTML = filteredBookings
       .map((b) => {
         const badgeClass = `badge-${b.status.toLowerCase()}`;
         return `
@@ -560,6 +629,22 @@ $('#refresh-all-btn').addEventListener('click', loadAllData);
 $('#event-search').addEventListener('input', (e) => {
   state.searchQuery = e.target.value;
   renderEvents();
+});
+
+document.addEventListener('click', (e) => {
+  const catBtn = e.target.closest('.filter-pill[data-category]');
+  if (catBtn) {
+    state.selectedCategory = catBtn.dataset.category;
+    renderCategoryPills();
+    renderEvents();
+  }
+  const statusBtn = e.target.closest('.filter-pill[data-status]');
+  if (statusBtn) {
+    state.bookingStatusFilter = statusBtn.dataset.status;
+    document.querySelectorAll('.filter-pill[data-status]').forEach((b) => b.classList.remove('active'));
+    statusBtn.classList.add('active');
+    renderHoldsAndBookings();
+  }
 });
 
 // Create Event

@@ -109,6 +109,10 @@
             <span class="nav-icon">&#127915;</span>
             <span>All Events</span>
           </button>
+          <button class="nav-item" data-tab="calendar">
+            <span class="nav-icon">&#128197;</span>
+            <span>Calendar</span>
+          </button>
           <button class="nav-item" data-tab="create">
             <span class="nav-icon">&#43;</span>
             <span>Create Event</span>
@@ -225,6 +229,7 @@
                   <button class="btn btn-primary btn-sm" id="quick-create-btn">+ Add Event</button>
                 </div>
               </div>
+              <div id="dashboard-category-pills" class="filter-pills" style="margin-bottom: 14px;"></div>
               <div id="dashboard-events-list" class="events-grid"></div>
 
               <!-- Recent Bookings & Holds Table -->
@@ -283,7 +288,21 @@
             <h2>All Events</h2>
             <button class="btn btn-primary btn-sm" id="events-tab-create-btn">+ Add Event</button>
           </div>
+          <div id="events-category-pills" class="filter-pills" style="margin-bottom: 16px;"></div>
           <div id="events-list" class="events-grid"></div>
+        </div>
+
+        <!-- Calendar Tab -->
+        <div id="tab-calendar" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2 id="full-calendar-title">Event Calendar</h2>
+              <p class="muted">Monthly schedule of live limited-capacity events</p>
+            </div>
+          </div>
+          <div class="card">
+            <div id="full-calendar-grid" class="full-calendar-grid"></div>
+          </div>
         </div>
 
         <!-- My Bookings & Holds Tab -->
@@ -293,6 +312,14 @@
               <h2>My Holds &amp; Bookings</h2>
               <p class="muted">Confirm active holds before their TTL expires, or cancel to release seats immediately.</p>
             </div>
+          </div>
+
+          <div id="booking-status-pills" class="filter-pills" style="margin-bottom: 18px;">
+            <button class="filter-pill active" data-status="ALL">All</button>
+            <button class="filter-pill" data-status="ACTIVE">Active Holds</button>
+            <button class="filter-pill" data-status="CONFIRMED">Confirmed</button>
+            <button class="filter-pill" data-status="CANCELLED">Cancelled</button>
+            <button class="filter-pill" data-status="EXPIRED">Expired</button>
           </div>
 
           <h3 class="subsection-title">Active &amp; Past Holds</h3>
