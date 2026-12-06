@@ -2,12 +2,14 @@ import 'dotenv/config';
 import { createDatabase } from './db.js';
 import { createApp } from './app.js';
 import { sweepExpiredHolds } from './bookingService.js';
+import { seedSampleEventsIfEmpty } from './seed.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const SWEEP_INTERVAL_MS = Number(process.env.SWEEP_INTERVAL_MS || 5000);
 
 async function main() {
   const db = await createDatabase();
+  await seedSampleEventsIfEmpty(db);
   const app = createApp(db);
 
   const sweeper = setInterval(() => {

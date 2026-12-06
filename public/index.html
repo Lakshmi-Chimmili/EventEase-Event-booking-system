@@ -83,32 +83,38 @@
     </div>
   </section>
 
-  <!-- Main Dashboard App View -->
+  <!-- Main Ventixe-Style Dashboard App View -->
   <div id="app-section" class="app-shell hidden">
     <aside class="sidebar">
-      <div class="sidebar-brand">
-        <span class="brand-badge">EE</span>
-        <div>
-          <strong>EventEase</strong>
-          <small>Booking Engine</small>
+      <div>
+        <div class="sidebar-brand">
+          <span class="brand-badge">EE</span>
+          <div>
+            <strong>EventEase</strong>
+            <small>Seat Engine</small>
+          </div>
         </div>
-      </div>
 
-      <nav class="sidebar-nav">
-        <button class="nav-item active" data-tab="events">
-          <span class="nav-icon">&#9638;</span>
-          <span>Dashboard &amp; Events</span>
-        </button>
-        <button class="nav-item" data-tab="bookings">
-          <span class="nav-icon">&#127915;</span>
-          <span>My Bookings</span>
-          <span id="active-holds-badge" class="nav-badge hidden">0</span>
-        </button>
-        <button class="nav-item" data-tab="create">
-          <span class="nav-icon">&#43;</span>
-          <span>Create Event</span>
-        </button>
-      </nav>
+        <nav class="sidebar-nav">
+          <button class="nav-item active" data-tab="dashboard">
+            <span class="nav-icon">&#9638;</span>
+            <span>Dashboard</span>
+          </button>
+          <button class="nav-item" data-tab="bookings">
+            <span class="nav-icon">&#9745;</span>
+            <span>My Bookings</span>
+            <span id="active-holds-badge" class="nav-badge hidden">0</span>
+          </button>
+          <button class="nav-item" data-tab="events">
+            <span class="nav-icon">&#127915;</span>
+            <span>All Events</span>
+          </button>
+          <button class="nav-item" data-tab="create">
+            <span class="nav-icon">&#43;</span>
+            <span>Create Event</span>
+          </button>
+        </nav>
+      </div>
 
       <div class="sidebar-footer">
         <div class="guarantee-box">
@@ -123,7 +129,7 @@
       <header class="topbar">
         <div>
           <h1 id="page-title">Dashboard</h1>
-          <p id="page-subtitle" class="muted">Live seat inventory &amp; concurrency-safe holds</p>
+          <p id="page-subtitle" class="muted">Hello! Here is your live seat inventory &amp; booking overview.</p>
         </div>
         <div class="topbar-right">
           <div class="search-box">
@@ -142,42 +148,140 @@
       </header>
 
       <main class="content">
-        <!-- Dashboard & Browse Events Tab -->
-        <div id="tab-events" class="tab-panel">
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-icon kpi-orange">&#128197;</div>
-              <div>
-                <span class="kpi-label">Total Events</span>
-                <strong id="kpi-events" class="kpi-value">0</strong>
+        <!-- Dashboard Tab (3-Column Overview + Events + Recent Bookings Table) -->
+        <div id="tab-dashboard" class="tab-panel">
+          <div class="dashboard-layout">
+            <div class="dashboard-main">
+              <!-- KPI Row -->
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-icon kpi-amber">&#128197;</div>
+                  <div>
+                    <span class="kpi-label">Upcoming Events</span>
+                    <strong id="kpi-events" class="kpi-value">0</strong>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-icon kpi-green">&#9745;</div>
+                  <div>
+                    <span class="kpi-label">Confirmed Seats</span>
+                    <strong id="kpi-confirmed" class="kpi-value">0</strong>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-icon kpi-forest">&#127915;</div>
+                  <div>
+                    <span class="kpi-label">Available Seats</span>
+                    <strong id="kpi-available" class="kpi-value">0</strong>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-icon kpi-green">&#128186;</div>
-              <div>
-                <span class="kpi-label">Available Seats</span>
-                <strong id="kpi-available" class="kpi-value">0</strong>
-              </div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-icon kpi-amber">&#9203;</div>
-              <div>
-                <span class="kpi-label">Active Holds</span>
-                <strong id="kpi-holds" class="kpi-value">0</strong>
-              </div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-icon kpi-indigo">&#9989;</div>
-              <div>
-                <span class="kpi-label">Confirmed Seats</span>
-                <strong id="kpi-confirmed" class="kpi-value">0</strong>
-              </div>
-            </div>
-          </div>
 
+              <!-- Analytics Row: Donut + Popular Events -->
+              <div class="analytics-grid">
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Seat Inventory</h3>
+                    <span class="pill-muted">Live</span>
+                  </div>
+                  <div class="donut-wrap">
+                    <div id="seat-donut" class="donut-chart">
+                      <div class="donut-hole">
+                        <small>Total Seats</small>
+                        <strong id="donut-total">0</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="donut-legend">
+                    <div class="legend-row">
+                      <span><i class="dot dot-forest"></i> Confirmed</span>
+                      <strong id="legend-confirmed">0</strong>
+                    </div>
+                    <div class="legend-row">
+                      <span><i class="dot dot-amber"></i> Active Holds</span>
+                      <strong id="legend-holds">0</strong>
+                    </div>
+                    <div class="legend-row">
+                      <span><i class="dot dot-sage"></i> Available</span>
+                      <strong id="legend-available">0</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-head">
+                    <h3>Event Capacity Breakdown</h3>
+                    <span class="pill-muted">Reconciled</span>
+                  </div>
+                  <div id="popular-bars" class="popular-bars"></div>
+                </div>
+              </div>
+
+              <!-- All Events Section -->
+              <div class="section-header" style="margin-top: 22px;">
+                <h2>All Events</h2>
+                <div style="display: flex; gap: 8px;">
+                  <button class="btn btn-secondary btn-sm" id="view-all-events-btn">View All</button>
+                  <button class="btn btn-primary btn-sm" id="quick-create-btn">+ Add Event</button>
+                </div>
+              </div>
+              <div id="dashboard-events-list" class="events-grid"></div>
+
+              <!-- Recent Bookings & Holds Table -->
+              <div class="card" style="margin-top: 22px;">
+                <div class="card-head" style="margin-bottom: 12px;">
+                  <h3>Recent Holds &amp; Bookings</h3>
+                  <button class="btn btn-secondary btn-sm" id="view-all-bookings-btn">Manage All</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Type</th>
+                        <th>Event</th>
+                        <th>Seats</th>
+                        <th>Status / TTL</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="recent-table-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Sidebar Panel -->
+            <aside class="dashboard-aside">
+              <div class="card">
+                <div class="card-head" style="margin-bottom: 12px;">
+                  <h3>Featured Event</h3>
+                </div>
+                <div id="featured-event-box"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head" style="margin-bottom: 10px;">
+                  <h3 id="calendar-month-label">Calendar</h3>
+                </div>
+                <div id="mini-calendar" class="mini-calendar"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head" style="margin-bottom: 10px;">
+                  <h3>Recent Activity</h3>
+                </div>
+                <div id="recent-activity-list" class="activity-list"></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- All Events Dedicated Tab -->
+        <div id="tab-events" class="tab-panel hidden">
           <div class="section-header">
             <h2>All Events</h2>
-            <button class="btn btn-primary btn-sm" id="quick-create-btn">+ Create Event</button>
+            <button class="btn btn-primary btn-sm" id="events-tab-create-btn">+ Add Event</button>
           </div>
           <div id="events-list" class="events-grid"></div>
         </div>
@@ -209,8 +313,8 @@
                 <input type="text" id="event-name" required placeholder="Rhythm &amp; Beats Music Festival" />
               </label>
               <label>
-                <span>Description</span>
-                <textarea id="event-desc" rows="3" placeholder="Sunset Park, Los Angeles — Limited seating available."></textarea>
+                <span>Description / Venue</span>
+                <textarea id="event-desc" rows="3" placeholder="Music • Sunset Park, Los Angeles"></textarea>
               </label>
               <label>
                 <span>Fixed Seat Capacity</span>
