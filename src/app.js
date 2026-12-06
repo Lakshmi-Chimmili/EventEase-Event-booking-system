@@ -33,6 +33,15 @@ export function createApp(db) {
   app.use(cors());
   app.use(express.json());
 
+  app.get('/health', (_req, res) => {
+    res.status(200).json({
+      ok: true,
+      status: 'up',
+      dbMode: db.mode,
+      uptimeSec: Math.round(process.uptime()),
+    });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, dbMode: db.mode });
   });

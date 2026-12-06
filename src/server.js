@@ -6,10 +6,24 @@ import { seedSampleEventsIfEmpty } from './seed.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
-const SWEEP_INTERVAL_MS = Number(process.env.SWEEP_INTERVAL_MS || 5000);
+const SWEEP_INTERVAL_MS = Number(process.env.SWEEP_INTERVAL_MS || 30000);
+
+process.on('uncaughtException', (err) => {
+  console.error('[fatal] Uncaught exception:', err);
+  process.exit(1);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[fatal] Unhandled rejection:', reason);
+});
 
 async function main() {
   const db = await createDatabase();
+  if (db.mode === 'pglite' && process.env.NODE_ENV === 'production') {
+    console.warn(
+      '[warn] DATABASE_URL is not set; running with embedded PGlite. Set DATABASE_URL in Render for persistent PostgreSQL and lower memory usage.'
+    );
+  }
   const app = createApp(db);
 
   const sweeper = setInterval(() => {
@@ -20,7 +34,10 @@ async function main() {
   sweeper.unref();
 
   const server = app.listen(PORT, HOST, () => {
-    console.log(`EventEase server listening on http://localhost:${PORT} (bound to ${HOST}:${PORT}, db=${db.mode})`);
+    const rssMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
+    console.log(
+      `EventEase server listening on http://localhost:${PORT} (bound to ${HOST}:${PORT}, db=${db.mode}, rss=${rssMb}MB)`
+    );
     seedSampleEventsIfEmpty(db).catch((err) => {
       console.error('Sample event seeding error:', err);
     });

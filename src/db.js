@@ -27,6 +27,8 @@ async function initPostgres(databaseUrl) {
   });
 
   await pool.query(SCHEMA_SQL);
+  const rssMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
+  console.log(`[db] PostgreSQL pool connected (rss=${rssMb}MB)`);
 
   return {
     mode: 'postgres',
@@ -70,11 +72,14 @@ function createLazyPgliteHandle(dataDir, { isSingleton = false } = {}) {
         if (dataDir !== 'memory://' && !dataDir.startsWith('memory://')) {
           fs.mkdirSync(dataDir, { recursive: true });
         }
-        const instance = new PGlite(dataDir);
+        const instance = new PGlite(dataDir, { relaxedDurability: true });
         await instance.exec(SCHEMA_SQL);
         pglite = instance;
+        const rssMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
+        console.log(`[db] PGlite initialized at ${dataDir} (rss=${rssMb}MB)`);
         return instance;
       })().catch((err) => {
+        console.error('[db] PGlite initialization failed:', err);
         initPromise = null;
         throw err;
       });
