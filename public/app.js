@@ -557,24 +557,18 @@ setInterval(() => {
   }
 }, 1000);
 
-// Auth Toggle
-$('#show-login-btn').addEventListener('click', () => {
-  $('#show-login-btn').classList.add('active');
-  $('#show-signup-btn').classList.remove('active');
-  $('#login-form').classList.remove('hidden');
-  $('#signup-form').classList.add('hidden');
-  $('#auth-title').textContent = 'Welcome Back';
-  $('#auth-subtitle').textContent = 'Sign in to browse live events and manage your seat holds.';
-});
+// Auth Screen Switching (Welcome -> Login -> Sign Up)
+function showAuthPane(pane) {
+  $('#auth-welcome-pane').classList.toggle('hidden', pane !== 'welcome');
+  $('#auth-login-pane').classList.toggle('hidden', pane !== 'login');
+  $('#auth-signup-pane').classList.toggle('hidden', pane !== 'signup');
+}
 
-$('#show-signup-btn').addEventListener('click', () => {
-  $('#show-signup-btn').classList.add('active');
-  $('#show-login-btn').classList.remove('active');
-  $('#signup-form').classList.remove('hidden');
-  $('#login-form').classList.add('hidden');
-  $('#auth-title').textContent = 'Celebrate With Us';
-  $('#auth-subtitle').textContent = 'Create an account to hold seats and book events.';
-});
+$('#continue-email-btn').addEventListener('click', () => showAuthPane('login'));
+$('#welcome-login-link').addEventListener('click', () => showAuthPane('login'));
+$('#welcome-signup-btn').addEventListener('click', () => showAuthPane('signup'));
+$('#go-signup-link').addEventListener('click', () => showAuthPane('signup'));
+$('#go-login-link').addEventListener('click', () => showAuthPane('login'));
 
 // Auth Submits
 $('#login-form').addEventListener('submit', async (e) => {

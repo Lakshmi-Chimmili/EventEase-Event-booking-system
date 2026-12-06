@@ -9,76 +9,88 @@
 <body>
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <!-- Split-Screen Auth View -->
+  <!-- Festive Pastel Starting / Auth View -->
   <section id="auth-section" class="auth-wrapper">
-    <div class="auth-card">
-      <div class="auth-hero">
-        <div class="auth-hero-overlay">
-          <div class="hero-brand">
-            <span class="brand-badge">EE</span>
-            <span>EventEase</span>
-          </div>
-          <div class="hero-copy">
-            <h1>Experience the<br />unexperienced.</h1>
-            <p>Reserve limited-capacity concerts, workshops, and events with guaranteed zero-oversell seat locking.</p>
-          </div>
-          <div class="hero-stats">
-            <div class="hero-stat">
-              <strong>100%</strong>
-              <span>Atomic Seat Locks</span>
-            </div>
-            <div class="hero-stat">
-              <strong>2 min</strong>
-              <span>Live Hold TTL</span>
-            </div>
-            <div class="hero-stat">
-              <strong>1x</strong>
-              <span>Idempotent Confirm</span>
-            </div>
-          </div>
+    <div class="auth-phone-card">
+      <!-- Festive Bunting & Confetti SVG -->
+      <svg class="bunting-svg" viewBox="0 0 400 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M-10 8 Q 200 46 410 8" stroke="#c084fc" stroke-width="2" fill="none" />
+        <polygon points="28,17 58,22 40,52" fill="#d8b4fe" stroke="#9333ea" stroke-opacity="0.25" />
+        <polygon points="88,24 118,27 101,57" fill="#fde68a" stroke="#d97706" stroke-opacity="0.25" />
+        <polygon points="150,28 180,29 165,60" fill="#f9a8d4" stroke="#db2777" stroke-opacity="0.25" />
+        <polygon points="216,29 246,28 231,60" fill="#d8b4fe" stroke="#9333ea" stroke-opacity="0.25" />
+        <polygon points="280,27 310,24 297,57" fill="#fde68a" stroke="#d97706" stroke-opacity="0.25" />
+        <polygon points="342,22 372,17 360,52" fill="#f9a8d4" stroke="#db2777" stroke-opacity="0.25" />
+        <rect x="44" y="6" width="8" height="8" rx="1.5" transform="rotate(20 44 6)" fill="#f472b6" opacity="0.6" />
+        <rect x="330" y="10" width="8" height="8" rx="1.5" transform="rotate(-15 330 10)" fill="#60a5fa" opacity="0.6" />
+        <circle cx="195" cy="12" r="4" fill="#fbbf24" opacity="0.7" />
+      </svg>
+
+      <!-- Step 1: Welcome Screen -->
+      <div id="auth-welcome-pane" class="auth-pane">
+        <div class="auth-brand-pill">
+          <span class="brand-badge">EE</span>
+          <span>EventEase</span>
         </div>
+        <h1 class="auth-heading">Let’s get started</h1>
+        <p class="auth-sub">Sign up or login to see what’s happening near you.</p>
+
+        <div class="auth-welcome-actions">
+          <button type="button" id="continue-email-btn" class="btn-pill-purple">Continue With Email</button>
+          <button type="button" id="welcome-signup-btn" class="btn-pill-outline">Create New Account</button>
+        </div>
+
+        <p class="auth-switch-text">
+          Already have an account? <button type="button" id="welcome-login-link" class="link-btn">Log in</button>
+        </p>
       </div>
 
-      <div class="auth-form-pane">
-        <div class="auth-form-box">
-          <div class="auth-header">
-            <h2 id="auth-title">Welcome Back</h2>
-            <p id="auth-subtitle" class="muted">Sign in to browse live events and manage your seat holds.</p>
+      <!-- Step 2: Login Screen -->
+      <div id="auth-login-pane" class="auth-pane hidden">
+        <h1 class="auth-heading">Hello again</h1>
+        <p class="auth-sub">Welcome back, you’ve been missed</p>
+
+        <form id="login-form" class="stack" style="margin-top: 22px;">
+          <div class="pill-input-wrap">
+            <span class="pill-input-icon">&#9993;</span>
+            <input type="email" id="login-email" required placeholder="Enter Email" />
           </div>
-
-          <div class="auth-toggle">
-            <button type="button" id="show-login-btn" class="auth-toggle-btn active">Log In</button>
-            <button type="button" id="show-signup-btn" class="auth-toggle-btn">Sign Up</button>
+          <div class="pill-input-wrap">
+            <span class="pill-input-icon">&#128274;</span>
+            <input type="password" id="login-password" required placeholder="Enter Password" />
           </div>
+          <button type="submit" class="btn-pill-purple">Login</button>
+        </form>
 
-          <form id="login-form" class="stack">
-            <label>
-              <span>Email Address</span>
-              <input type="email" id="login-email" required placeholder="you@example.com" />
-            </label>
-            <label>
-              <span>Password</span>
-              <input type="password" id="login-password" required placeholder="••••••••" />
-            </label>
-            <button type="submit" class="btn btn-primary btn-lg">Log In</button>
-          </form>
+        <p class="auth-switch-text">
+          Don’t have an account? <button type="button" id="go-signup-link" class="link-btn">Sign up</button>
+        </p>
+      </div>
 
-          <form id="signup-form" class="stack hidden">
-            <label>
-              <span>Full Name</span>
-              <input type="text" id="signup-name" required placeholder="Alex Rivera" />
-            </label>
-            <label>
-              <span>Email Address</span>
-              <input type="email" id="signup-email" required placeholder="alex@example.com" />
-            </label>
-            <label>
-              <span>Password (min 6 chars)</span>
-              <input type="password" id="signup-password" required minlength="6" placeholder="••••••••" />
-            </label>
-            <button type="submit" class="btn btn-primary btn-lg">Create Account</button>
-          </form>
-        </div>
+      <!-- Step 3: Sign Up Screen -->
+      <div id="auth-signup-pane" class="auth-pane hidden">
+        <h1 class="auth-heading">Join EventEase</h1>
+        <p class="auth-sub">Create your account to hold &amp; book seats.</p>
+
+        <form id="signup-form" class="stack" style="margin-top: 22px;">
+          <div class="pill-input-wrap">
+            <span class="pill-input-icon">&#128100;</span>
+            <input type="text" id="signup-name" required placeholder="Full Name" />
+          </div>
+          <div class="pill-input-wrap">
+            <span class="pill-input-icon">&#9993;</span>
+            <input type="email" id="signup-email" required placeholder="Enter Email" />
+          </div>
+          <div class="pill-input-wrap">
+            <span class="pill-input-icon">&#128274;</span>
+            <input type="password" id="signup-password" required minlength="6" placeholder="Create Password (min 6 chars)" />
+          </div>
+          <button type="submit" class="btn-pill-purple">Sign Up</button>
+        </form>
+
+        <p class="auth-switch-text">
+          Already have an account? <button type="button" id="go-login-link" class="link-btn">Login</button>
+        </p>
       </div>
     </div>
   </section>
