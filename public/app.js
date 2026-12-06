@@ -590,6 +590,18 @@ $('#home-search-input').addEventListener('keydown', (e) => {
   }
 });
 
+$('#forgot-password-btn')?.addEventListener('click', () => {
+  showToast('Please sign up for a new account or contact your organizer to reset your password.', 'success');
+});
+
+document.querySelectorAll('.social-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const provider = btn.dataset.provider;
+    showToast(`${provider} OAuth is not configured in .env yet — please sign in with Email & Password.`, 'error');
+    $('#login-email').focus();
+  });
+});
+
 // Auth Submits
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();

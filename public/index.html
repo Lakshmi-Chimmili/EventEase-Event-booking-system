@@ -55,8 +55,26 @@
                 <span>Password <em class="req">*</em></span>
                 <input type="password" id="login-password" required placeholder="••••••••" />
               </label>
+              <div class="forgot-row">
+                <button type="button" id="forgot-password-btn" class="forgot-link">Forgot Password?</button>
+              </div>
               <button type="submit" class="btn-purple-full">Log In</button>
             </form>
+
+            <div class="or-divider"><span>Or Continue with</span></div>
+            <div class="social-row">
+              <button type="button" class="social-btn" data-provider="Google" aria-label="Continue with Google">
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                  <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.5 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.2-1.6H12z"/>
+                </svg>
+              </button>
+              <button type="button" class="social-btn" data-provider="Facebook" aria-label="Continue with Facebook">
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                  <path fill="#1877F2" d="M15.1 13.5l.5-3.3h-3.1V8.1c0-.9.4-1.8 1.9-1.8h1.4V3.5s-1.3-.2-2.5-.2c-2.6 0-4.3 1.6-4.3 4.4v2.5H6.1v3.3H9v8h3.5v-8h2.6z"/>
+                </svg>
+              </button>
+            </div>
+
             <p class="auth-switch-text">
               Don’t have an account? <button type="button" id="go-signup-link" class="link-btn">Sign Up</button>
             </p>
