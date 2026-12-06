@@ -594,16 +594,105 @@ $('#forgot-password-btn')?.addEventListener('click', () => {
   showToast('Please sign up for a new account or contact your organizer to reset your password.', 'success');
 });
 
-document.querySelectorAll('.social-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const provider = btn.dataset.provider;
-    $('#oauth-provider').value = provider.toLowerCase();
-    $('#oauth-modal-title').textContent = `Continue with ${provider}`;
-    $('#oauth-name').value = 'Alex Rivera';
-    $('#oauth-email').value = provider === 'Google' ? 'alex.rivera@gmail.com' : 'alex.rivera@fb.com';
-    $('#oauth-modal').classList.remove('hidden');
-    $('#oauth-email').focus();
+const GOOGLE_LOGO_SVG = `
+  <svg viewBox="0 0 24 24" width="22" height="22">
+    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.5 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.2-1.6H12z"/>
+  </svg>
+  <span>Sign in with Google</span>
+`;
+
+const FACEBOOK_LOGO_SVG = `
+  <svg viewBox="0 0 24 24" width="22" height="22">
+    <path fill="#1877F2" d="M15.1 13.5l.5-3.3h-3.1V8.1c0-.9.4-1.8 1.9-1.8h1.4V3.5s-1.3-.2-2.5-.2c-2.6 0-4.3 1.6-4.3 4.4v2.5H6.1v3.3H9v8h3.5v-8h2.6z"/>
+  </svg>
+  <span>Continue with Facebook</span>
+`;
+
+function getSavedOAuthAccounts(provider) {
+  try {
+    const all = JSON.parse(localStorage.getItem('eventease_oauth_accounts') || '[]');
+    return all.filter((a) => a.provider === provider);
+  } catch {
+    return [];
+  }
+}
+
+function saveOAuthAccount(provider, name, email) {
+  try {
+    const all = JSON.parse(localStorage.getItem('eventease_oauth_accounts') || '[]');
+    const filtered = all.filter((a) => !(a.provider === provider && a.email === email));
+    filtered.unshift({ provider, name, email });
+    localStorage.setItem('eventease_oauth_accounts', JSON.stringify(filtered.slice(0, 5)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+async function performOAuthLogin(provider, name, email) {
+  const data = await api('/api/auth/oauth', {
+    method: 'POST',
+    body: JSON.stringify({ provider, name, email }),
   });
+  saveOAuthAccount(provider, data.user.name, data.user.email);
+  $('#oauth-modal').classList.add('hidden');
+  setAuth(data.token, data.user);
+  showToast(`Signed in with ${provider === 'google' ? 'Google' : 'Facebook'} as ${data.user.name}!`);
+}
+
+function openOAuthChooser(provider) {
+  const prov = provider.toLowerCase();
+  $('#oauth-provider').value = prov;
+  $('#oauth-brand-logo').innerHTML = prov === 'google' ? GOOGLE_LOGO_SVG : FACEBOOK_LOGO_SVG;
+  $('#oauth-modal-title').textContent = 'Choose an account';
+
+  const saved = getSavedOAuthAccounts(prov);
+  const listEl = $('#oauth-accounts-list');
+
+  if (saved.length > 0) {
+    listEl.innerHTML = saved
+      .map(
+        (acc) => `
+        <button type="button" class="oauth-account-row oauth-pick-btn" data-name="${escapeHtml(acc.name)}" data-email="${escapeHtml(acc.email)}">
+          <span class="oauth-avatar" style="background: ${prov === 'google' ? '#1a73e8' : '#1877F2'};">${escapeHtml(acc.name.charAt(0).toUpperCase())}</span>
+          <span class="oauth-account-info">
+            <strong>${escapeHtml(acc.name)}</strong>
+            <small>${escapeHtml(acc.email)}</small>
+          </span>
+        </button>
+      `
+      )
+      .join('');
+    $('#oauth-form').classList.add('hidden');
+  } else {
+    listEl.innerHTML = '';
+    $('#oauth-form').classList.remove('hidden');
+    $('#oauth-name').value = '';
+    $('#oauth-email').value = '';
+  }
+
+  $('#oauth-modal').classList.remove('hidden');
+  if (saved.length === 0) $('#oauth-name').focus();
+}
+
+document.querySelectorAll('.social-btn').forEach((btn) => {
+  btn.addEventListener('click', () => openOAuthChooser(btn.dataset.provider));
+});
+
+$('#oauth-accounts-list')?.addEventListener('click', async (e) => {
+  const pickBtn = e.target.closest('.oauth-pick-btn');
+  if (!pickBtn) return;
+  try {
+    await performOAuthLogin($('#oauth-provider').value, pickBtn.dataset.name, pickBtn.dataset.email);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+});
+
+$('#oauth-use-other-btn')?.addEventListener('click', () => {
+  $('#oauth-form').classList.remove('hidden');
+  $('#oauth-name').value = '';
+  $('#oauth-email').value = '';
+  $('#oauth-name').focus();
 });
 
 $('#oauth-close-btn')?.addEventListener('click', () => {
@@ -613,17 +702,11 @@ $('#oauth-close-btn')?.addEventListener('click', () => {
 $('#oauth-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    const data = await api('/api/auth/oauth', {
-      method: 'POST',
-      body: JSON.stringify({
-        provider: $('#oauth-provider').value,
-        name: $('#oauth-name').value,
-        email: $('#oauth-email').value,
-      }),
-    });
-    $('#oauth-modal').classList.add('hidden');
-    setAuth(data.token, data.user);
-    showToast(`Signed in as ${data.user.name}!`);
+    await performOAuthLogin(
+      $('#oauth-provider').value,
+      $('#oauth-name').value,
+      $('#oauth-email').value
+    );
   } catch (err) {
     showToast(err.message, 'error');
   }

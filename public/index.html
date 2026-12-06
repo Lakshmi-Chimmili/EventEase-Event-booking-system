@@ -106,15 +106,24 @@
       </div>
     </div>
 
-    <!-- Social Sign-In Modal -->
+    <!-- Google / Facebook Account Chooser Modal -->
     <div id="oauth-modal" class="modal-backdrop hidden">
-      <div class="modal-card">
-        <div class="modal-head">
-          <h3 id="oauth-modal-title">Continue with Google</h3>
+      <div class="modal-card oauth-chooser-card">
+        <div class="oauth-brand-header">
+          <div id="oauth-brand-logo" class="oauth-brand-logo"></div>
           <button type="button" id="oauth-close-btn" class="modal-close">&times;</button>
         </div>
-        <p class="muted" style="margin-bottom: 14px;">Choose or enter your account details to sign in.</p>
-        <form id="oauth-form" class="stack">
+        <h3 id="oauth-modal-title" class="oauth-chooser-title">Choose an account</h3>
+        <p id="oauth-modal-sub" class="muted" style="margin-bottom: 16px;">to continue to <strong>EventEase</strong></p>
+
+        <div id="oauth-accounts-list" class="oauth-accounts-list"></div>
+
+        <button type="button" id="oauth-use-other-btn" class="oauth-account-row oauth-other-row">
+          <span class="oauth-other-icon">&#128100;</span>
+          <span class="oauth-account-info"><strong>Use another account</strong></span>
+        </button>
+
+        <form id="oauth-form" class="stack hidden" style="margin-top: 14px;">
           <input type="hidden" id="oauth-provider" value="google" />
           <label>
             <span>Full Name</span>
