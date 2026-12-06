@@ -7,125 +7,224 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-badge">EE</span>
-        <div>
-          <h1>EventEase</h1>
-          <p class="subtitle">Concurrency-safe limited-capacity booking</p>
-        </div>
-      </div>
-      <div id="user-bar" class="user-bar hidden">
-        <span id="user-greeting" class="user-greeting"></span>
-        <button id="logout-btn" class="btn btn-secondary btn-sm">Sign Out</button>
-      </div>
-    </div>
-  </header>
+  <div id="toast" class="toast hidden" role="status"></div>
 
-  <main class="container">
-    <div id="toast" class="toast hidden" role="status"></div>
-
-    <!-- Auth View -->
-    <section id="auth-section" class="auth-grid">
-      <div class="card">
-        <h2>Log In</h2>
-        <p class="muted">Sign in to browse events, hold seats, and manage bookings.</p>
-        <form id="login-form" class="stack">
-          <label>
-            <span>Email</span>
-            <input type="email" id="login-email" required placeholder="you@example.com" />
-          </label>
-          <label>
-            <span>Password</span>
-            <input type="password" id="login-password" required placeholder="••••••••" />
-          </label>
-          <button type="submit" class="btn btn-primary">Log In</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h2>Create Account</h2>
-        <p class="muted">New here? Sign up in seconds.</p>
-        <form id="signup-form" class="stack">
-          <label>
-            <span>Full Name</span>
-            <input type="text" id="signup-name" required placeholder="Alex Rivera" />
-          </label>
-          <label>
-            <span>Email</span>
-            <input type="email" id="signup-email" required placeholder="alex@example.com" />
-          </label>
-          <label>
-            <span>Password (min 6 chars)</span>
-            <input type="password" id="signup-password" required minlength="6" placeholder="••••••••" />
-          </label>
-          <button type="submit" class="btn btn-secondary">Sign Up</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- App View -->
-    <section id="app-section" class="hidden">
-      <nav class="tabs">
-        <button class="tab active" data-tab="events">Browse Events</button>
-        <button class="tab" data-tab="bookings">My Holds &amp; Bookings</button>
-        <button class="tab" data-tab="create">Create Event</button>
-      </nav>
-
-      <!-- Browse Events Tab -->
-      <div id="tab-events" class="tab-panel">
-        <div class="panel-header">
-          <div>
-            <h2>Live Events</h2>
-            <p class="muted">Availability reconciles in real time: <code>available = capacity - active_holds - confirmed_bookings</code></p>
+  <!-- Split-Screen Auth View -->
+  <section id="auth-section" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-hero">
+        <div class="auth-hero-overlay">
+          <div class="hero-brand">
+            <span class="brand-badge">EE</span>
+            <span>EventEase</span>
           </div>
-          <button id="refresh-events-btn" class="btn btn-secondary btn-sm">Refresh</button>
-        </div>
-        <div id="events-list" class="events-grid"></div>
-      </div>
-
-      <!-- My Holds & Bookings Tab -->
-      <div id="tab-bookings" class="tab-panel hidden">
-        <div class="panel-header">
-          <div>
-            <h2>My Holds &amp; Bookings</h2>
-            <p class="muted">Confirm active holds before their TTL expires, or cancel to release seats.</p>
+          <div class="hero-copy">
+            <h1>Experience the<br />unexperienced.</h1>
+            <p>Reserve limited-capacity concerts, workshops, and events with guaranteed zero-oversell seat locking.</p>
           </div>
-          <button id="refresh-bookings-btn" class="btn btn-secondary btn-sm">Refresh</button>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <strong>100%</strong>
+              <span>Atomic Seat Locks</span>
+            </div>
+            <div class="hero-stat">
+              <strong>2 min</strong>
+              <span>Live Hold TTL</span>
+            </div>
+            <div class="hero-stat">
+              <strong>1x</strong>
+              <span>Idempotent Confirm</span>
+            </div>
+          </div>
         </div>
-
-        <h3 class="section-title">Active &amp; Past Holds</h3>
-        <div id="holds-list" class="stack"></div>
-
-        <h3 class="section-title">Bookings</h3>
-        <div id="bookings-list" class="stack"></div>
       </div>
 
-      <!-- Create Event Tab -->
-      <div id="tab-create" class="tab-panel hidden">
-        <div class="card narrow">
-          <h2>Create a Limited-Capacity Event</h2>
-          <p class="muted">Set a fixed seat capacity. Seats are guarded by database row locks and check constraints.</p>
-          <form id="create-event-form" class="stack">
+      <div class="auth-form-pane">
+        <div class="auth-form-box">
+          <div class="auth-header">
+            <h2 id="auth-title">Welcome Back</h2>
+            <p id="auth-subtitle" class="muted">Sign in to browse live events and manage your seat holds.</p>
+          </div>
+
+          <div class="auth-toggle">
+            <button type="button" id="show-login-btn" class="auth-toggle-btn active">Log In</button>
+            <button type="button" id="show-signup-btn" class="auth-toggle-btn">Sign Up</button>
+          </div>
+
+          <form id="login-form" class="stack">
             <label>
-              <span>Event Name</span>
-              <input type="text" id="event-name" required placeholder="Midnight Synthwave Concert" />
+              <span>Email Address</span>
+              <input type="email" id="login-email" required placeholder="you@example.com" />
             </label>
             <label>
-              <span>Description (optional)</span>
-              <textarea id="event-desc" rows="3" placeholder="Intimate 50-seat venue downtown."></textarea>
+              <span>Password</span>
+              <input type="password" id="login-password" required placeholder="••••••••" />
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg">Log In</button>
+          </form>
+
+          <form id="signup-form" class="stack hidden">
+            <label>
+              <span>Full Name</span>
+              <input type="text" id="signup-name" required placeholder="Alex Rivera" />
             </label>
             <label>
-              <span>Fixed Seat Capacity</span>
-              <input type="number" id="event-capacity" required min="1" max="100000" value="20" />
+              <span>Email Address</span>
+              <input type="email" id="signup-email" required placeholder="alex@example.com" />
             </label>
-            <button type="submit" class="btn btn-primary">Create Event</button>
+            <label>
+              <span>Password (min 6 chars)</span>
+              <input type="password" id="signup-password" required minlength="6" placeholder="••••••••" />
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg">Create Account</button>
           </form>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
+
+  <!-- Main Dashboard App View -->
+  <div id="app-section" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-badge">EE</span>
+        <div>
+          <strong>EventEase</strong>
+          <small>Booking Engine</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-tab="events">
+          <span class="nav-icon">&#9638;</span>
+          <span>Dashboard &amp; Events</span>
+        </button>
+        <button class="nav-item" data-tab="bookings">
+          <span class="nav-icon">&#127915;</span>
+          <span>My Bookings</span>
+          <span id="active-holds-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-tab="create">
+          <span class="nav-icon">&#43;</span>
+          <span>Create Event</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="guarantee-box">
+          <strong>Books Reconcile</strong>
+          <p><code>avail = cap - holds - booked</code></p>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-sm" style="width: 100%;">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle" class="muted">Live seat inventory &amp; concurrency-safe holds</p>
+        </div>
+        <div class="topbar-right">
+          <div class="search-box">
+            <span class="search-icon">&#128269;</span>
+            <input type="search" id="event-search" placeholder="Search events..." />
+          </div>
+          <button id="refresh-all-btn" class="btn btn-secondary btn-sm" title="Refresh live data">&#8635; Refresh</button>
+          <div class="user-pill">
+            <span id="user-avatar" class="avatar">U</span>
+            <div class="user-pill-text">
+              <strong id="user-name-display">User</strong>
+              <small id="user-email-display">user@example.com</small>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Dashboard & Browse Events Tab -->
+        <div id="tab-events" class="tab-panel">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon kpi-orange">&#128197;</div>
+              <div>
+                <span class="kpi-label">Total Events</span>
+                <strong id="kpi-events" class="kpi-value">0</strong>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon kpi-green">&#128186;</div>
+              <div>
+                <span class="kpi-label">Available Seats</span>
+                <strong id="kpi-available" class="kpi-value">0</strong>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon kpi-amber">&#9203;</div>
+              <div>
+                <span class="kpi-label">Active Holds</span>
+                <strong id="kpi-holds" class="kpi-value">0</strong>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon kpi-indigo">&#9989;</div>
+              <div>
+                <span class="kpi-label">Confirmed Seats</span>
+                <strong id="kpi-confirmed" class="kpi-value">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-header">
+            <h2>All Events</h2>
+            <button class="btn btn-primary btn-sm" id="quick-create-btn">+ Create Event</button>
+          </div>
+          <div id="events-list" class="events-grid"></div>
+        </div>
+
+        <!-- My Bookings & Holds Tab -->
+        <div id="tab-bookings" class="tab-panel hidden">
+          <div class="section-header">
+            <div>
+              <h2>My Holds &amp; Bookings</h2>
+              <p class="muted">Confirm active holds before their TTL expires, or cancel to release seats immediately.</p>
+            </div>
+          </div>
+
+          <h3 class="subsection-title">Active &amp; Past Holds</h3>
+          <div id="holds-list" class="cards-grid-3"></div>
+
+          <h3 class="subsection-title">Confirmed &amp; Cancelled Bookings</h3>
+          <div id="bookings-list" class="cards-grid-3"></div>
+        </div>
+
+        <!-- Create Event Tab -->
+        <div id="tab-create" class="tab-panel hidden">
+          <div class="card create-card">
+            <h2>Create a Limited-Capacity Event</h2>
+            <p class="muted">Set a fixed seat capacity. Every hold is guarded by PostgreSQL row locks and check constraints.</p>
+            <form id="create-event-form" class="stack">
+              <label>
+                <span>Event Name</span>
+                <input type="text" id="event-name" required placeholder="Rhythm &amp; Beats Music Festival" />
+              </label>
+              <label>
+                <span>Description</span>
+                <textarea id="event-desc" rows="3" placeholder="Sunset Park, Los Angeles — Limited seating available."></textarea>
+              </label>
+              <label>
+                <span>Fixed Seat Capacity</span>
+                <input type="number" id="event-capacity" required min="1" max="100000" value="25" />
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Publish Event</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
 
   <script src="/app.js"></script>
 </body>

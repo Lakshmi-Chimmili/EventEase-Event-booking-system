@@ -4,15 +4,21 @@ const state = {
   events: [],
   holds: [],
   bookings: [],
-  // Store one stable idempotency key per hold in this browser session
+  searchQuery: '',
   idempotencyKeys: new Map(),
 };
+
+const BANNER_GRADIENTS = [
+  'linear-gradient(135deg, #f97316 0%, #ec4899 100%)',
+  'linear-gradient(135deg, #6366f1 0%, #06b6d4 100%)',
+  'linear-gradient(135deg, #10b981 0%, #3b82f6 100%)',
+  'linear-gradient(135deg, #8b5cf6 0%, #f43f5e 100%)',
+  'linear-gradient(135deg, #0ea5e9 0%, #22c55e 100%)',
+];
 
 const $ = (sel) => document.querySelector(sel);
 const authSection = $('#auth-section');
 const appSection = $('#app-section');
-const userBar = $('#user-bar');
-const userGreeting = $('#user-greeting');
 const toastEl = $('#toast');
 
 let toastTimer = null;
@@ -51,6 +57,23 @@ function getIdempotencyKey(holdId) {
   return state.idempotencyKeys.get(holdId);
 }
 
+function switchTab(tabName) {
+  document.querySelectorAll('.nav-item').forEach((n) => n.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+  const navBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+  if (navBtn) navBtn.classList.add('active');
+  $(`#tab-${tabName}`).classList.remove('hidden');
+
+  const titles = {
+    events: ['Dashboard', 'Live seat inventory & concurrency-safe holds'],
+    bookings: ['My Bookings', 'Manage your active seat holds and confirmed bookings'],
+    create: ['Create Event', 'Launch a new limited-capacity event'],
+  };
+  const [title, subtitle] = titles[tabName] || titles.events;
+  $('#page-title').textContent = title;
+  $('#page-subtitle').textContent = subtitle;
+}
+
 function setAuth(token, user) {
   state.token = token;
   state.user = user;
@@ -58,20 +81,21 @@ function setAuth(token, user) {
     localStorage.setItem('eventease_token', token);
     authSection.classList.add('hidden');
     appSection.classList.remove('hidden');
-    userBar.classList.remove('hidden');
-    userGreeting.textContent = `Signed in as ${user.name} (${user.email})`;
+    $('#user-name-display').textContent = user.name;
+    $('#user-email-display').textContent = user.email;
+    $('#user-avatar').textContent = (user.name || 'U').charAt(0).toUpperCase();
     loadAllData();
   } else {
     localStorage.removeItem('eventease_token');
     authSection.classList.remove('hidden');
     appSection.classList.add('hidden');
-    userBar.classList.add('hidden');
   }
 }
 
 async function loadEvents() {
   const data = await api('/api/events');
   state.events = data.events;
+  renderDashboardKPIs();
   renderEvents();
 }
 
@@ -90,49 +114,81 @@ async function loadAllData() {
   }
 }
 
+function renderDashboardKPIs() {
+  const totalEvents = state.events.length;
+  const totalAvailable = state.events.reduce((sum, e) => sum + Number(e.remaining_seats || 0), 0);
+  const totalHolds = state.events.reduce((sum, e) => sum + Number(e.active_holds || 0), 0);
+  const totalConfirmed = state.events.reduce((sum, e) => sum + Number(e.confirmed_bookings || 0), 0);
+
+  $('#kpi-events').textContent = totalEvents;
+  $('#kpi-available').textContent = totalAvailable;
+  $('#kpi-holds').textContent = totalHolds;
+  $('#kpi-confirmed').textContent = totalConfirmed;
+}
+
 function renderEvents() {
   const container = $('#events-list');
-  if (state.events.length === 0) {
-    container.innerHTML = `<div class="card"><p class="muted">No events yet. Switch to "Create Event" to add one!</p></div>`;
+  const q = state.searchQuery.trim().toLowerCase();
+  const filtered = state.events.filter(
+    (ev) =>
+      ev.name.toLowerCase().includes(q) ||
+      (ev.description || '').toLowerCase().includes(q) ||
+      ev.organizer_name.toLowerCase().includes(q)
+  );
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="card"><p class="muted">${
+      state.events.length === 0
+        ? 'No events yet. Click "+ Create Event" to publish your first event!'
+        : 'No events match your search.'
+    }</p></div>`;
     return;
   }
 
-  container.innerHTML = state.events
-    .map((ev) => {
+  container.innerHTML = filtered
+    .map((ev, idx) => {
       const pct = Math.max(0, Math.min(100, (ev.remaining_seats / ev.capacity) * 100));
       const soldOut = ev.remaining_seats === 0;
+      const gradient = BANNER_GRADIENTS[idx % BANNER_GRADIENTS.length];
       return `
       <div class="card event-card">
-        <div>
-          <h2>${escapeHtml(ev.name)}</h2>
-          <p class="event-meta">Organised by ${escapeHtml(ev.organizer_name)}</p>
-          ${ev.description ? `<p class="muted">${escapeHtml(ev.description)}</p>` : ''}
-          <div class="progress-bar" style="margin: 10px 0;">
-            <div class="progress-fill" style="width: ${pct}%;"></div>
-          </div>
-          <div class="stats-row">
-            <span class="stat-pill">Available: <strong>${ev.remaining_seats}</strong> / ${ev.capacity}</span>
-            <span class="stat-pill">Active Holds: ${ev.active_holds}</span>
-            <span class="stat-pill">Confirmed: ${ev.confirmed_bookings}</span>
-          </div>
+        <div class="event-banner" style="background: ${gradient};">
+          <span class="banner-tag">${soldOut ? 'Sold Out' : 'Live'}</span>
+          <span class="banner-tag">${ev.remaining_seats} / ${ev.capacity} left</span>
         </div>
-        <form class="hold-form" data-event-id="${ev.id}">
-          <label>
-            <span>Seats</span>
-            <input type="number" name="seats" min="1" max="${Math.max(1, ev.remaining_seats)}" value="1" ${soldOut ? 'disabled' : ''} />
-          </label>
-          <label>
-            <span>Hold TTL</span>
-            <select name="ttlSeconds" ${soldOut ? 'disabled' : ''}>
-              <option value="120" selected>2 min</option>
-              <option value="30">30 sec</option>
-              <option value="15">15 sec</option>
-            </select>
-          </label>
-          <button type="submit" class="btn btn-primary" ${soldOut ? 'disabled' : ''}>
-            ${soldOut ? 'Sold Out' : 'Hold Seats'}
-          </button>
-        </form>
+        <div class="event-body">
+          <div>
+            <h3 class="event-title">${escapeHtml(ev.name)}</h3>
+            <p class="muted">By ${escapeHtml(ev.organizer_name)}</p>
+            ${ev.description ? `<p class="muted" style="margin-top: 6px;">${escapeHtml(ev.description)}</p>` : ''}
+            <div class="progress-bar" style="margin: 12px 0 8px;">
+              <div class="progress-fill" style="width: ${pct}%;"></div>
+            </div>
+            <div class="stats-row">
+              <span class="stat-pill">Avail: ${ev.remaining_seats}</span>
+              <span class="stat-pill">Holds: ${ev.active_holds}</span>
+              <span class="stat-pill">Booked: ${ev.confirmed_bookings}</span>
+            </div>
+          </div>
+
+          <form class="hold-form" data-event-id="${ev.id}">
+            <label>
+              <span>Seats</span>
+              <input type="number" name="seats" min="1" max="${Math.max(1, ev.remaining_seats)}" value="1" ${soldOut ? 'disabled' : ''} />
+            </label>
+            <label>
+              <span>Hold TTL</span>
+              <select name="ttlSeconds" ${soldOut ? 'disabled' : ''}>
+                <option value="120" selected>2 min</option>
+                <option value="30">30 sec</option>
+                <option value="15">15 sec</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm" ${soldOut ? 'disabled' : ''}>
+              ${soldOut ? 'Full' : 'Hold'}
+            </button>
+          </form>
+        </div>
       </div>
     `;
     })
@@ -145,35 +201,51 @@ function formatRemaining(expiresAt) {
   const totalSec = Math.ceil(ms / 1000);
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
-  return `${mins}:${String(secs).padStart(2, '0')} remaining`;
+  return `${mins}:${String(secs).padStart(2, '0')} left`;
 }
 
 function renderHoldsAndBookings() {
   const holdsEl = $('#holds-list');
   const bookingsEl = $('#bookings-list');
+  const badgeEl = $('#active-holds-badge');
+
+  const activeCount = state.holds.filter(
+    (h) => h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now()
+  ).length;
+  badgeEl.textContent = activeCount;
+  badgeEl.classList.toggle('hidden', activeCount === 0);
 
   if (state.holds.length === 0) {
-    holdsEl.innerHTML = `<div class="card"><p class="muted">You have no holds yet.</p></div>`;
+    holdsEl.innerHTML = `<div class="card"><p class="muted">You have no seat holds yet.</p></div>`;
   } else {
     holdsEl.innerHTML = state.holds
       .map((h) => {
         const badgeClass = `badge-${h.status.toLowerCase()}`;
         const isActive = h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now();
         return `
-        <div class="card item-card">
+        <div class="card booking-card">
           <div>
-            <strong>${escapeHtml(h.event_name)}</strong>
-            <span class="badge ${badgeClass}">${h.status}</span>
-            <div class="event-meta" style="margin-top: 4px;">
-              ${h.seats} seat(s) &bull;
-              ${h.status === 'ACTIVE' ? `<span class="ttl-countdown" data-expires="${h.expires_at}">${formatRemaining(h.expires_at)}</span>` : `Created ${new Date(h.created_at).toLocaleTimeString()}`}
+            <div class="booking-card-top">
+              <div>
+                <h4>${escapeHtml(h.event_name)}</h4>
+                <p class="muted">Hold #${escapeHtml(h.id.slice(0, 8))}</p>
+              </div>
+              <span class="badge ${badgeClass}">${h.status}</span>
+            </div>
+            <div class="booking-meta-list" style="margin-top: 12px;">
+              <span>&#128101; Seats: <strong>${h.seats}</strong></span>
+              <span>&#9201; ${
+                h.status === 'ACTIVE'
+                  ? `<strong class="ttl-countdown" data-expires="${h.expires_at}">${formatRemaining(h.expires_at)}</strong>`
+                  : `Created ${new Date(h.created_at).toLocaleTimeString()}`
+              }</span>
             </div>
           </div>
           ${
             isActive
-              ? `<div class="item-actions">
-                  <button class="btn btn-success btn-sm confirm-hold-btn" data-hold-id="${h.id}">Confirm Booking</button>
-                  <button class="btn btn-danger btn-sm cancel-hold-btn" data-hold-id="${h.id}">Cancel Hold</button>
+              ? `<div class="booking-actions">
+                  <button class="btn btn-success btn-sm confirm-hold-btn" data-hold-id="${h.id}">&#10003; Confirm</button>
+                  <button class="btn btn-danger btn-sm cancel-hold-btn" data-hold-id="${h.id}">&#10005; Cancel</button>
                 </div>`
               : ''
           }
@@ -190,18 +262,25 @@ function renderHoldsAndBookings() {
       .map((b) => {
         const badgeClass = `badge-${b.status.toLowerCase()}`;
         return `
-        <div class="card item-card">
+        <div class="card booking-card">
           <div>
-            <strong>${escapeHtml(b.event_name)}</strong>
-            <span class="badge ${badgeClass}">${b.status}</span>
-            <div class="event-meta" style="margin-top: 4px;">
-              ${b.seats} seat(s) &bull; Key: <code>${escapeHtml(b.idempotency_key.slice(0, 8))}...</code>
+            <div class="booking-card-top">
+              <div>
+                <h4>${escapeHtml(b.event_name)}</h4>
+                <p class="muted">Booking #${escapeHtml(b.id.slice(0, 8))}</p>
+              </div>
+              <span class="badge ${badgeClass}">${b.status}</span>
+            </div>
+            <div class="booking-meta-list" style="margin-top: 12px;">
+              <span>&#128101; Seats: <strong>${b.seats}</strong></span>
+              <span>&#128273; Key: <code>${escapeHtml(b.idempotency_key.slice(0, 8))}...</code></span>
+              <span>&#128197; Booked: ${new Date(b.created_at).toLocaleDateString()}</span>
             </div>
           </div>
           ${
             b.status === 'CONFIRMED'
-              ? `<div class="item-actions">
-                  <button class="btn btn-danger btn-sm cancel-booking-btn" data-booking-id="${b.id}">Cancel Booking</button>
+              ? `<div class="booking-actions">
+                  <button class="btn btn-danger btn-sm cancel-booking-btn" data-booking-id="${b.id}">&#10005; Cancel Booking</button>
                 </div>`
               : ''
           }
@@ -228,7 +307,26 @@ setInterval(() => {
   }
 }, 1000);
 
-// Event Listeners
+// Auth Toggle
+$('#show-login-btn').addEventListener('click', () => {
+  $('#show-login-btn').classList.add('active');
+  $('#show-signup-btn').classList.remove('active');
+  $('#login-form').classList.remove('hidden');
+  $('#signup-form').classList.add('hidden');
+  $('#auth-title').textContent = 'Welcome Back';
+  $('#auth-subtitle').textContent = 'Sign in to browse live events and manage your seat holds.';
+});
+
+$('#show-signup-btn').addEventListener('click', () => {
+  $('#show-signup-btn').classList.add('active');
+  $('#show-login-btn').classList.remove('active');
+  $('#signup-form').classList.remove('hidden');
+  $('#login-form').classList.add('hidden');
+  $('#auth-title').textContent = 'Celebrate With Us';
+  $('#auth-subtitle').textContent = 'Create an account to hold seats and book events.';
+});
+
+// Auth Submits
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
@@ -269,15 +367,18 @@ $('#logout-btn').addEventListener('click', () => {
   showToast('Signed out');
 });
 
-document.querySelectorAll('.tab').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-    btn.classList.add('active');
-    $(`#tab-${btn.dataset.tab}`).classList.remove('hidden');
-  });
+// Navigation
+document.querySelectorAll('.nav-item').forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+$('#quick-create-btn').addEventListener('click', () => switchTab('create'));
+$('#refresh-all-btn').addEventListener('click', loadAllData);
+$('#event-search').addEventListener('input', (e) => {
+  state.searchQuery = e.target.value;
+  renderEvents();
 });
 
+// Create Event
 $('#create-event-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
@@ -290,15 +391,16 @@ $('#create-event-form').addEventListener('submit', async (e) => {
       }),
     });
     $('#create-event-form').reset();
-    $('#event-capacity').value = '20';
-    showToast('Event created!');
+    $('#event-capacity').value = '25';
+    showToast('Event published!');
     await loadEvents();
-    document.querySelector('.tab[data-tab="events"]').click();
+    switchTab('events');
   } catch (err) {
     showToast(err.message, 'error');
   }
 });
 
+// Hold Seats
 $('#events-list').addEventListener('submit', async (e) => {
   const form = e.target.closest('.hold-form');
   if (!form) return;
@@ -311,15 +413,16 @@ $('#events-list').addEventListener('submit', async (e) => {
       method: 'POST',
       body: JSON.stringify({ seats, ttlSeconds }),
     });
-    showToast(`Held ${seats} seat(s)! Confirm in "My Holds & Bookings".`);
+    showToast(`Held ${seats} seat(s)! Confirm in My Bookings.`);
     await loadAllData();
-    document.querySelector('.tab[data-tab="bookings"]').click();
+    switchTab('bookings');
   } catch (err) {
     showToast(err.message, 'error');
     await loadEvents();
   }
 });
 
+// Confirm / Cancel Hold
 $('#holds-list').addEventListener('click', async (e) => {
   const confirmBtn = e.target.closest('.confirm-hold-btn');
   const cancelBtn = e.target.closest('.cancel-hold-btn');
@@ -355,6 +458,7 @@ $('#holds-list').addEventListener('click', async (e) => {
   }
 });
 
+// Cancel Booking
 $('#bookings-list').addEventListener('click', async (e) => {
   const cancelBtn = e.target.closest('.cancel-booking-btn');
   if (!cancelBtn) return;
@@ -369,9 +473,6 @@ $('#bookings-list').addEventListener('click', async (e) => {
     await loadAllData();
   }
 });
-
-$('#refresh-events-btn').addEventListener('click', loadAllData);
-$('#refresh-bookings-btn').addEventListener('click', loadAllData);
 
 // Auto-restore session
 (async function init() {
