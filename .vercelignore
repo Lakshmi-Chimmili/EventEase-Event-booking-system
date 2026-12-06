@@ -1,0 +1,8 @@
+src/
+test/
+node_modules/
+.env
+.env.example
+render.yaml
+PROMPTS.md
+README.md

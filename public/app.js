@@ -32,12 +32,20 @@ function showToast(msg, type = 'success') {
   toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 4000);
 }
 
+const RENDER_API_URL = 'https://eventease-event-booking-system-8.onrender.com';
+const API_BASE_URL =
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1' ||
+  window.location.hostname.endsWith('.onrender.com')
+    ? ''
+    : RENDER_API_URL;
+
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (state.token) {
     headers.Authorization = `Bearer ${state.token}`;
   }
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
