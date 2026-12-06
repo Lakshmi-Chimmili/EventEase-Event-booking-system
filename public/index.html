@@ -9,99 +9,83 @@
 <body>
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <!-- TickyFast-Style Home / Auth View -->
-  <section id="auth-section" class="home-auth-page">
-    <header class="home-navbar">
-      <div class="home-nav-inner">
-        <div class="ticket-logo">
-          <span>EVENTEASE</span>
-        </div>
-        <nav class="home-nav-links">
-          <button type="button" class="home-nav-link active" data-home-action="home">Home</button>
-          <button type="button" class="home-nav-link" data-home-action="events">Events</button>
-          <button type="button" class="home-nav-link" data-home-action="activities">Activities</button>
-          <button type="button" class="home-nav-link" data-home-action="contact">Contact us</button>
-        </nav>
-        <div class="home-nav-right">
-          <div class="home-search-pill">
-            <span>&#128269;</span>
-            <input type="search" id="home-search-input" placeholder="Search Event" />
+  <!-- Celebrate With Us Split-Screen Auth View -->
+  <section id="auth-section" class="celebrate-wrapper">
+    <div class="celebrate-card">
+      <div class="celebrate-left">
+        <img src="/images/music.jpg" alt="Live Festival Crowd" class="celebrate-hero-img" />
+        <div class="celebrate-left-overlay">
+          <div class="celebrate-brand">
+            <span class="brand-badge">EE</span>
+            <span>EventEase</span>
           </div>
-          <button type="button" id="home-signin-nav-btn" class="btn-purple-sm">Sign In</button>
+          <h2>Experience the unexperienced</h2>
+          <p>Limited-capacity events with guaranteed zero-oversell seat locks.</p>
         </div>
       </div>
-    </header>
 
-    <div class="home-center-stage">
-      <div class="ticky-card">
-        <div class="ticky-left">
-          <div class="ticky-orb"></div>
-          <div class="ticky-left-text">
-            <h2>Welcome<br />To<br />EventEase</h2>
-            <p>Limited-capacity events with zero-oversell seat locks.</p>
+      <div class="celebrate-right">
+        <!-- Sign Up / Celebrate Form -->
+        <div id="auth-signup-pane">
+          <h1 class="celebrate-title">Celebrate With Us</h1>
+          <p class="celebrate-sub">Join over 10,000 party lovers who’ve made their celebrations unforgettable with us!</p>
+
+          <div class="celebrate-social-row">
+            <button type="button" class="celebrate-social-btn social-btn" data-provider="Google" aria-label="Continue with Google">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path fill="#111827" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.5 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.2-1.6H12z"/>
+              </svg>
+            </button>
+            <button type="button" class="celebrate-social-btn social-btn" data-provider="Facebook" aria-label="Continue with Facebook">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path fill="#111827" d="M15.1 13.5l.5-3.3h-3.1V8.1c0-.9.4-1.8 1.9-1.8h1.4V3.5s-1.3-.2-2.5-.2c-2.6 0-4.3 1.6-4.3 4.4v2.5H6.1v3.3H9v8h3.5v-8h2.6z"/>
+              </svg>
+            </button>
           </div>
+
+          <div class="or-divider"><span>Or</span></div>
+
+          <form id="signup-form" class="stack">
+            <input type="text" id="signup-name" required placeholder="Full Name" class="celebrate-input" />
+            <input type="email" id="signup-email" required placeholder="Email Id" class="celebrate-input" />
+            <input type="password" id="signup-password" required minlength="6" placeholder="Password (min 6 chars)" class="celebrate-input" />
+            <button type="submit" class="btn-blue-full">Book Now</button>
+          </form>
+
+          <p class="auth-switch-text">
+            Are you a part of tribe? <button type="button" id="go-login-link" class="link-btn-dark">Login here</button>
+          </p>
         </div>
 
-        <div class="ticky-right">
-          <!-- Sign In Form -->
-          <div id="auth-login-pane">
-            <h1 class="ticky-title">Sign In</h1>
-            <form id="login-form" class="stack">
-              <label>
-                <span>Email Address <em class="req">*</em></span>
-                <input type="email" id="login-email" required placeholder="you@example.com" />
-              </label>
-              <label>
-                <span>Password <em class="req">*</em></span>
-                <input type="password" id="login-password" required placeholder="••••••••" />
-              </label>
-              <div class="forgot-row">
-                <button type="button" id="forgot-password-btn" class="forgot-link">Forgot Password?</button>
-              </div>
-              <button type="submit" class="btn-purple-full">Log In</button>
-            </form>
+        <!-- Login Form -->
+        <div id="auth-login-pane" class="hidden">
+          <h1 class="celebrate-title">Welcome Back</h1>
+          <p class="celebrate-sub">Sign in to view live events, seat holds, and your bookings.</p>
 
-            <div class="or-divider"><span>Or Continue with</span></div>
-            <div class="social-row">
-              <button type="button" class="social-btn" data-provider="Google" aria-label="Continue with Google">
-                <svg viewBox="0 0 24 24" width="20" height="20">
-                  <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.5 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.2-1.6H12z"/>
-                </svg>
-              </button>
-              <button type="button" class="social-btn" data-provider="Facebook" aria-label="Continue with Facebook">
-                <svg viewBox="0 0 24 24" width="20" height="20">
-                  <path fill="#1877F2" d="M15.1 13.5l.5-3.3h-3.1V8.1c0-.9.4-1.8 1.9-1.8h1.4V3.5s-1.3-.2-2.5-.2c-2.6 0-4.3 1.6-4.3 4.4v2.5H6.1v3.3H9v8h3.5v-8h2.6z"/>
-                </svg>
-              </button>
-            </div>
-
-            <p class="auth-switch-text">
-              Don’t have an account? <button type="button" id="go-signup-link" class="link-btn">Sign Up</button>
-            </p>
+          <div class="celebrate-social-row">
+            <button type="button" class="celebrate-social-btn social-btn" data-provider="Google" aria-label="Continue with Google">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.5 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.2-1.6H12z"/>
+              </svg>
+            </button>
+            <button type="button" class="celebrate-social-btn social-btn" data-provider="Facebook" aria-label="Continue with Facebook">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path fill="#1877F2" d="M15.1 13.5l.5-3.3h-3.1V8.1c0-.9.4-1.8 1.9-1.8h1.4V3.5s-1.3-.2-2.5-.2c-2.6 0-4.3 1.6-4.3 4.4v2.5H6.1v3.3H9v8h3.5v-8h2.6z"/>
+              </svg>
+            </button>
           </div>
 
-          <!-- Sign Up Form -->
-          <div id="auth-signup-pane" class="hidden">
-            <h1 class="ticky-title">Sign Up</h1>
-            <form id="signup-form" class="stack">
-              <label>
-                <span>Full Name <em class="req">*</em></span>
-                <input type="text" id="signup-name" required placeholder="Alex Rivera" />
-              </label>
-              <label>
-                <span>Email Address <em class="req">*</em></span>
-                <input type="email" id="signup-email" required placeholder="alex@example.com" />
-              </label>
-              <label>
-                <span>Password (min 6 chars) <em class="req">*</em></span>
-                <input type="password" id="signup-password" required minlength="6" placeholder="••••••••" />
-              </label>
-              <button type="submit" class="btn-purple-full">Create Account</button>
-            </form>
-            <p class="auth-switch-text">
-              Already have an account? <button type="button" id="go-login-link" class="link-btn">Sign In</button>
-            </p>
-          </div>
+          <div class="or-divider"><span>Or</span></div>
+
+          <form id="login-form" class="stack">
+            <input type="email" id="login-email" required placeholder="Email Id" class="celebrate-input" />
+            <input type="password" id="login-password" required placeholder="Password" class="celebrate-input" />
+            <button type="submit" class="btn-blue-full">Login</button>
+          </form>
+
+          <p class="auth-switch-text">
+            New here? <button type="button" id="go-signup-link" class="link-btn-dark">Create an account</button>
+          </p>
         </div>
       </div>
     </div>
@@ -144,10 +128,9 @@
     <aside class="sidebar">
       <div>
         <div class="sidebar-brand">
-          <span class="brand-badge">EE</span>
-          <div>
+          <div class="sidebar-logo-mark">
+            <span class="logo-crescent"></span>
             <strong>EventEase</strong>
-            <small>Seat Engine</small>
           </div>
         </div>
 
@@ -177,9 +160,11 @@
       </div>
 
       <div class="sidebar-footer">
-        <div class="guarantee-box">
-          <strong>Books Reconcile</strong>
-          <p><code>avail = cap - holds - booked</code></p>
+        <div class="live-now-card">
+          <div class="live-now-badge"><span class="live-dot"></span> Live Now</div>
+          <strong id="sidebar-live-title">EventEase Live</strong>
+          <small id="sidebar-live-seats" class="muted">Zero-oversell seat locks</small>
+          <button type="button" id="sidebar-live-btn" class="live-now-link">View Detail event</button>
         </div>
         <button id="logout-btn" class="btn btn-ghost btn-sm" style="width: 100%;">Sign Out</button>
       </div>
@@ -338,14 +323,26 @@
           </div>
         </div>
 
-        <!-- All Events Dedicated Tab -->
+        <!-- All Events Dedicated Tab (NearFest Style Hero + Cards) -->
         <div id="tab-events" class="tab-panel hidden">
-          <div class="section-header">
-            <h2>All Events</h2>
+          <div class="nearfest-hero">
+            <h1>Find. Book. Attend. Repeat.</h1>
+            <p>Reserve seats in real time with atomic database guarantees</p>
+          </div>
+          <div class="section-header" style="margin-top: 18px;">
+            <h2>Upcoming Events</h2>
             <button class="btn btn-primary btn-sm" id="events-tab-create-btn">+ Add Event</button>
           </div>
           <div id="events-category-pills" class="filter-pills" style="margin-bottom: 16px;"></div>
           <div id="events-list" class="events-grid"></div>
+
+          <div class="section-header" style="margin-top: 28px;">
+            <div>
+              <h2>Event For You</h2>
+              <p class="muted">Quick-join popular events with a 1-seat hold (2 min TTL)</p>
+            </div>
+          </div>
+          <div id="events-for-you-list" class="for-you-list"></div>
         </div>
 
         <!-- Calendar Tab -->
@@ -370,12 +367,75 @@
             </div>
           </div>
 
-          <div id="booking-status-pills" class="filter-pills" style="margin-bottom: 18px;">
-            <button class="filter-pill active" data-status="ALL">All</button>
-            <button class="filter-pill" data-status="ACTIVE">Active Holds</button>
-            <button class="filter-pill" data-status="CONFIRMED">Confirmed</button>
-            <button class="filter-pill" data-status="CANCELLED">Cancelled</button>
-            <button class="filter-pill" data-status="EXPIRED">Expired</button>
+          <!-- Voom Bookings KPIs & Category Breakdown -->
+          <div class="bookings-analytics-grid">
+            <div class="bookings-kpis-col">
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-icon kpi-amber">&#127915;</div>
+                  <div>
+                    <span class="kpi-label">Total Records</span>
+                    <strong id="bk-kpi-total" class="kpi-value">0</strong>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-icon kpi-green">&#9989;</div>
+                  <div>
+                    <span class="kpi-label">Confirmed Seats</span>
+                    <strong id="bk-kpi-confirmed" class="kpi-value">0</strong>
+                  </div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-icon kpi-forest">&#9203;</div>
+                  <div>
+                    <span class="kpi-label">Active Hold Seats</span>
+                    <strong id="bk-kpi-active" class="kpi-value">0</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head" style="margin-bottom: 12px;">
+                <h3>Bookings by Category</h3>
+                <span class="pill-muted">Live</span>
+              </div>
+              <div id="bookings-category-bars" class="popular-bars" style="margin-top: 0;"></div>
+            </div>
+          </div>
+
+          <!-- Filterable Bookings & Holds Table -->
+          <div class="card" style="margin-top: 18px;">
+            <div class="bookings-toolbar">
+              <div id="booking-status-pills" class="filter-pills">
+                <button class="filter-pill active" data-status="ALL">All</button>
+                <button class="filter-pill" data-status="ACTIVE">Active Holds</button>
+                <button class="filter-pill" data-status="CONFIRMED">Confirmed</button>
+                <button class="filter-pill" data-status="CANCELLED">Cancelled</button>
+                <button class="filter-pill" data-status="EXPIRED">Expired</button>
+              </div>
+              <div class="search-box">
+                <span class="search-icon">&#128269;</span>
+                <input type="search" id="booking-search" placeholder="Search event or ID..." />
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-top: 12px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Event</th>
+                    <th>Type</th>
+                    <th>Seats</th>
+                    <th>TTL / Key</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="bookings-full-table-body"></tbody>
+              </table>
+            </div>
           </div>
 
           <h3 class="subsection-title">Active &amp; Past Holds</h3>
@@ -385,31 +445,186 @@
           <div id="bookings-list" class="cards-grid-3"></div>
         </div>
 
-        <!-- Create Event Tab -->
+        <!-- Create Event 3-Step Wizard Tab -->
         <div id="tab-create" class="tab-panel hidden">
-          <div class="card create-card">
-            <h2>Create a Limited-Capacity Event</h2>
-            <p class="muted">Set a fixed seat capacity. Every hold is guarded by PostgreSQL row locks and check constraints.</p>
-            <form id="create-event-form" class="stack">
-              <label>
-                <span>Event Name</span>
-                <input type="text" id="event-name" required placeholder="Rhythm &amp; Beats Music Festival" />
-              </label>
-              <label>
-                <span>Description / Venue</span>
-                <textarea id="event-desc" rows="3" placeholder="Music • Sunset Park, Los Angeles"></textarea>
-              </label>
-              <label>
-                <span>Fixed Seat Capacity</span>
-                <input type="number" id="event-capacity" required min="1" max="100000" value="25" />
-              </label>
-              <div class="form-actions">
-                <button type="submit" class="btn btn-primary">Publish Event</button>
+          <div class="wizard-card">
+            <div class="wizard-steps-bar">
+              <button type="button" class="wizard-step-tab active" data-step="1">
+                <span class="step-num">1</span> Event Detail
+              </button>
+              <span class="step-arrow">&#9654;</span>
+              <button type="button" class="wizard-step-tab" data-step="2">
+                <span class="step-num">2</span> Select Theme
+              </button>
+              <span class="step-arrow">&#9654;</span>
+              <button type="button" class="wizard-step-tab" data-step="3">
+                <span class="step-num">3</span> Review &amp; Publish
+              </button>
+            </div>
+
+            <form id="create-event-form" class="wizard-body">
+              <div class="wizard-header">
+                <div>
+                  <h2 id="wizard-step-title">Event Details</h2>
+                  <p class="muted">Configure your limited-capacity event details and seat inventory.</p>
+                </div>
+                <span id="wizard-step-counter" class="step-counter">Step-01<small>/03</small></span>
+              </div>
+
+              <!-- Step 1: Event Details -->
+              <div id="wizard-step-1" class="wizard-pane">
+                <div class="wizard-grid-2">
+                  <label>
+                    <span class="label-accent">Event Name</span>
+                    <input type="text" id="event-name" required placeholder="Slate &amp; Crystal Events" />
+                  </label>
+                  <label>
+                    <span>Event Sponsor / Host</span>
+                    <input type="text" id="event-sponsor" placeholder="Optional organization name" />
+                  </label>
+                  <label>
+                    <span>Event Category</span>
+                    <select id="event-category">
+                      <option value="Music">Music</option>
+                      <option value="Sports">Sports</option>
+                      <option value="Food & Culinary">Food &amp; Culinary</option>
+                      <option value="Art & Design">Art &amp; Design</option>
+                      <option value="Fashion">Fashion</option>
+                      <option value="Technology">Technology</option>
+                      <option value="Wellness">Wellness</option>
+                      <option value="General">General</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Fixed Seat Capacity</span>
+                    <input type="number" id="event-capacity" required min="1" max="100000" value="25" />
+                  </label>
+                  <label>
+                    <span>Event Date</span>
+                    <input type="date" id="event-date" />
+                  </label>
+                  <label>
+                    <span>Event Venue</span>
+                    <input type="text" id="event-venue" placeholder="Sunset Park, Los Angeles" />
+                  </label>
+                </div>
+                <div class="wizard-actions">
+                  <button type="button" id="wizard-next-1" class="btn btn-primary">Next &rarr;</button>
+                </div>
+              </div>
+
+              <!-- Step 2: Select Theme -->
+              <div id="wizard-step-2" class="wizard-pane hidden">
+                <p class="muted" style="margin-bottom: 14px;">Choose a cover theme for your event card:</p>
+                <div id="theme-picker-grid" class="theme-picker-grid"></div>
+                <div class="wizard-actions">
+                  <button type="button" id="wizard-back-2" class="btn btn-secondary">&larr; Back</button>
+                  <button type="button" id="wizard-next-2" class="btn btn-primary">Next &rarr;</button>
+                </div>
+              </div>
+
+              <!-- Step 3: Review & Publish -->
+              <div id="wizard-step-3" class="wizard-pane hidden">
+                <div id="wizard-review-box" class="wizard-review-box"></div>
+                <div class="wizard-actions">
+                  <button type="button" id="wizard-back-3" class="btn btn-secondary">&larr; Back</button>
+                  <button type="submit" class="btn btn-primary">Publish Event</button>
+                </div>
               </div>
             </form>
           </div>
         </div>
       </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav">
+      <button type="button" class="mobile-nav-btn active" data-tab="dashboard" aria-label="Dashboard">
+        <span>&#8962;</span>
+        <small>Home</small>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-tab="events" aria-label="Events">
+        <span>&#127915;</span>
+        <small>Events</small>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-tab="bookings" aria-label="My Bookings">
+        <span>&#128278;</span>
+        <small>Bookings</small>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-tab="create" aria-label="Create">
+        <span>&#43;</span>
+        <small>Create</small>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Cancel Confirmation Modal -->
+  <div id="cancel-confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card cancel-modal-card">
+      <h3 id="cancel-modal-title" style="margin: 0 0 10px; font-size: 20px;">Cancel booking</h3>
+      <p id="cancel-modal-msg" class="muted" style="font-size: 14px; line-height: 1.5; margin-bottom: 22px;">
+        Are you sure you want to cancel your booking? This action cannot be undone.
+      </p>
+      <div class="cancel-modal-actions">
+        <button type="button" id="keep-booking-btn" class="btn-keep-blue">Keep booking</button>
+        <button type="button" id="confirm-cancel-btn" class="btn-cancel-outline">Cancel booking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ticket / E-Voucher Modal -->
+  <div id="ticket-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Your Event Ticket</h3>
+        <button type="button" id="ticket-close-btn" class="modal-close">&times;</button>
+      </div>
+      <div id="ticket-modal-body" style="margin-top: 12px;"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Seat Map Modal -->
+  <div id="seat-map-modal" class="modal-backdrop hidden">
+    <div class="modal-card seat-map-modal-card">
+      <div class="modal-head" style="margin-bottom: 12px;">
+        <div>
+          <h3 id="seat-map-title">Choose a seat to book</h3>
+          <p id="seat-map-sub" class="muted">Select available seats to place a live hold</p>
+        </div>
+        <button type="button" id="seat-map-close-btn" class="modal-close">&times;</button>
+      </div>
+
+      <div class="seat-map-layout">
+        <div class="seat-map-stage-wrap">
+          <div class="stage-bar">STAGE / SCREEN</div>
+          <div class="seat-legend">
+            <span><i class="seat-dot legend-dot avail-tier1"></i> Available</span>
+            <span><i class="seat-dot legend-dot taken-dot"></i> Held / Booked</span>
+            <span><i class="seat-dot legend-dot selected-dot"></i> Selected</span>
+          </div>
+          <div id="seat-map-grid" class="seat-map-grid"></div>
+        </div>
+
+        <div class="seat-cart-panel">
+          <h4 style="margin: 0 0 10px; font-size: 15px;">Selected Seats</h4>
+          <div id="selected-seats-list" class="selected-seats-list"></div>
+          <div class="seat-cart-footer">
+            <label style="margin-bottom: 10px;">
+              <span>Hold TTL</span>
+              <select id="seat-map-ttl">
+                <option value="120" selected>2 minutes</option>
+                <option value="30">30 seconds</option>
+                <option value="15">15 seconds</option>
+              </select>
+            </label>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 10px;">
+              <span>Total selected:</span>
+              <strong id="seat-map-count">0 Seats</strong>
+            </div>
+            <button type="button" id="seat-map-hold-btn" class="btn-purple-full" disabled>Hold Selected Seats</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

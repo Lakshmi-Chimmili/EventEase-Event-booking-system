@@ -5,6 +5,7 @@ const state = {
   holds: [],
   bookings: [],
   searchQuery: '',
+  bookingSearchQuery: '',
   selectedCategory: 'All',
   bookingStatusFilter: 'ALL',
   idempotencyKeys: new Map(),
@@ -61,9 +62,12 @@ function getIdempotencyKey(holdId) {
 
 function switchTab(tabName) {
   document.querySelectorAll('.nav-item').forEach((n) => n.classList.remove('active'));
+  document.querySelectorAll('.mobile-nav-btn').forEach((n) => n.classList.remove('active'));
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
   const navBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
   if (navBtn) navBtn.classList.add('active');
+  const mobBtn = document.querySelector(`.mobile-nav-btn[data-tab="${tabName}"]`);
+  if (mobBtn) mobBtn.classList.add('active');
   $(`#tab-${tabName}`).classList.remove('hidden');
 
   const titles = {
@@ -175,15 +179,33 @@ function renderDashboardAnalytics() {
   }
 }
 
-function eventCardHtml(ev, idx) {
+const CATEGORY_IMAGES = {
+  Music: '/images/music.jpg',
+  Sports: '/images/sports.svg',
+  'Food & Culinary': '/images/food.jpg',
+  'Art & Design': '/images/art.jpg',
+  Fashion: '/images/fashion.jpg',
+  Technology: '/images/tech.jpg',
+  Wellness: '/images/wellness.svg',
+  General: '/images/general.svg',
+};
+
+function getEventImage(ev) {
+  const cat = getEventCategory(ev);
+  return CATEGORY_IMAGES[cat] || '/images/general.svg';
+}
+
+function eventCardHtml(ev) {
   const pct = Math.max(0, Math.min(100, (ev.remaining_seats / ev.capacity) * 100));
   const soldOut = ev.remaining_seats === 0;
-  const gradient = BANNER_GRADIENTS[idx % BANNER_GRADIENTS.length];
+  const cat = getEventCategory(ev);
+  const imgSrc = getEventImage(ev);
   return `
     <div class="card event-card">
-      <div class="event-banner" style="background: ${gradient};">
-        <span class="banner-tag">${soldOut ? 'Sold Out' : 'Available'}</span>
-        <span class="banner-tag">${ev.remaining_seats} / ${ev.capacity} seats</span>
+      <div class="event-banner">
+        <img class="event-banner-img" src="${imgSrc}" alt="${escapeHtml(ev.name)}" loading="lazy" />
+        <span class="banner-tag">${escapeHtml(cat)}</span>
+        <span class="banner-tag">${soldOut ? 'Sold Out' : `${ev.remaining_seats} / ${ev.capacity} left`}</span>
       </div>
       <div class="event-body">
         <div>
@@ -217,6 +239,9 @@ function eventCardHtml(ev, idx) {
             ${soldOut ? 'Full' : 'Hold'}
           </button>
         </form>
+        <button type="button" class="btn btn-secondary btn-sm open-seat-map-btn" data-event-id="${ev.id}" ${soldOut ? 'disabled' : ''}>
+          &#128186; Choose Seats on Map
+        </button>
       </div>
     </div>
   `;
@@ -268,6 +293,30 @@ function renderEvents() {
 
   $('#events-list').innerHTML = cardsHtml;
   $('#dashboard-events-list').innerHTML = cardsHtml;
+
+  const forYouEl = $('#events-for-you-list');
+  if (forYouEl) {
+    forYouEl.innerHTML = filtered.length
+      ? filtered
+          .map((ev) => {
+            const soldOut = ev.remaining_seats === 0;
+            return `
+            <div class="for-you-card">
+              <img class="for-you-thumb" src="${getEventImage(ev)}" alt="${escapeHtml(ev.name)}" />
+              <div class="for-you-info">
+                <h4>${escapeHtml(ev.name)}</h4>
+                <p>${escapeHtml(ev.description || ev.organizer_name)}</p>
+                <p><strong>${ev.remaining_seats}</strong> / ${ev.capacity} seats available</p>
+              </div>
+              <button type="button" class="btn-join-outline quick-join-btn" data-event-id="${ev.id}" ${soldOut ? 'disabled' : ''}>
+                ${soldOut ? 'Full' : 'Join'}
+              </button>
+            </div>
+          `;
+          })
+          .join('')
+      : emptyHtml;
+  }
 }
 
 function renderFullCalendar() {
@@ -307,11 +356,17 @@ function renderFeaturedEvent() {
     box.innerHTML = `<p class="muted">Create an event to see it featured here.</p>`;
     return;
   }
+  const imgSrc = getEventImage(featured);
   box.innerHTML = `
-    <div style="border-radius: 12px; padding: 14px; background: linear-gradient(135deg, #1b4332, #2d6a4f); color: #fff; margin-bottom: 10px;">
-      <span class="banner-tag">Spotlight</span>
-      <h4 style="margin: 10px 0 4px; font-size: 16px;">${escapeHtml(featured.name)}</h4>
-      <p style="margin: 0; font-size: 12px; opacity: 0.85;">${escapeHtml(featured.description || featured.organizer_name)}</p>
+    <div style="border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 10px;">
+      <div class="event-banner" style="height: 120px;">
+        <img class="event-banner-img" src="${imgSrc}" alt="${escapeHtml(featured.name)}" />
+        <span class="banner-tag">${escapeHtml(getEventCategory(featured))}</span>
+      </div>
+      <div style="padding: 12px;">
+        <h4 style="margin: 0 0 4px; font-size: 15px;">${escapeHtml(featured.name)}</h4>
+        <p class="muted">${escapeHtml(featured.description || featured.organizer_name)}</p>
+      </div>
     </div>
     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
       <span><strong>${featured.remaining_seats}</strong> / ${featured.capacity} seats left</span>
@@ -319,6 +374,11 @@ function renderFeaturedEvent() {
     </div>
   `;
   $('#featured-go-btn')?.addEventListener('click', () => switchTab('events'));
+
+  if ($('#sidebar-live-title')) {
+    $('#sidebar-live-title').textContent = featured.name;
+    $('#sidebar-live-seats').textContent = `${featured.remaining_seats} / ${featured.capacity} seats available`;
+  }
 }
 
 function renderCalendar() {
@@ -444,21 +504,143 @@ function formatRemaining(expiresAt) {
   return `${mins}:${String(secs).padStart(2, '0')} left`;
 }
 
+function getEventImageById(eventId, eventName) {
+  const found = state.events.find((e) => e.id === eventId || e.name === eventName);
+  return found ? getEventImage(found) : '/images/general.svg';
+}
+
 function renderHoldsAndBookings() {
   const holdsEl = $('#holds-list');
   const bookingsEl = $('#bookings-list');
   const badgeEl = $('#active-holds-badge');
+  const fullTableBody = $('#bookings-full-table-body');
 
-  const activeCount = state.holds.filter(
+  const activeHolds = state.holds.filter(
     (h) => h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now()
-  ).length;
+  );
+  const activeCount = activeHolds.length;
   badgeEl.textContent = activeCount;
   badgeEl.classList.toggle('hidden', activeCount === 0);
 
-  const filteredHolds =
+  // Voom Bookings KPIs
+  const totalRecords = state.holds.length + state.bookings.length;
+  const confirmedSeats = state.bookings
+    .filter((b) => b.status === 'CONFIRMED')
+    .reduce((s, b) => s + Number(b.seats || 0), 0);
+  const activeHoldSeats = activeHolds.reduce((s, h) => s + Number(h.seats || 0), 0);
+
+  if ($('#bk-kpi-total')) $('#bk-kpi-total').textContent = totalRecords;
+  if ($('#bk-kpi-confirmed')) $('#bk-kpi-confirmed').textContent = confirmedSeats;
+  if ($('#bk-kpi-active')) $('#bk-kpi-active').textContent = activeHoldSeats;
+
+  // Bookings by Category bars
+  const catBarsEl = $('#bookings-category-bars');
+  if (catBarsEl) {
+    const catTotals = new Map();
+    for (const item of [...state.holds, ...state.bookings]) {
+      const ev = state.events.find((e) => e.id === item.event_id || e.name === item.event_name);
+      const cat = ev ? getEventCategory(ev) : 'General';
+      catTotals.set(cat, (catTotals.get(cat) || 0) + Number(item.seats || 0));
+    }
+    const entries = [...catTotals.entries()].sort((a, b) => b[1] - a[1]);
+    const maxSeats = entries.length ? entries[0][1] : 1;
+    catBarsEl.innerHTML = entries.length
+      ? entries
+          .slice(0, 4)
+          .map(([cat, seats]) => {
+            const pct = Math.round((seats / maxSeats) * 100);
+            return `
+            <div>
+              <div class="bar-item-head">
+                <span>${escapeHtml(cat)}</span>
+                <strong>${seats} seat(s)</strong>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          `;
+          })
+          .join('')
+      : `<p class="muted">No seat activity yet.</p>`;
+  }
+
+  const bq = state.bookingSearchQuery.trim().toLowerCase();
+  const matchesSearch = (item) =>
+    !bq ||
+    item.event_name.toLowerCase().includes(bq) ||
+    item.id.toLowerCase().includes(bq);
+
+  const filteredHolds = (
     state.bookingStatusFilter === 'ALL'
       ? state.holds
-      : state.holds.filter((h) => h.status === state.bookingStatusFilter);
+      : state.holds.filter((h) => h.status === state.bookingStatusFilter)
+  ).filter(matchesSearch);
+
+  const filteredBookings = (
+    state.bookingStatusFilter === 'ALL'
+      ? state.bookings
+      : state.bookings.filter((b) => b.status === state.bookingStatusFilter)
+  ).filter(matchesSearch);
+
+  // Full Voom-style Bookings & Holds Table
+  if (fullTableBody) {
+    const combined = [
+      ...filteredHolds.map((h) => ({
+        kind: 'HOLD',
+        id: h.id,
+        event_name: h.event_name,
+        seats: h.seats,
+        status: h.status,
+        expires_at: h.expires_at,
+        created_at: new Date(h.created_at),
+      })),
+      ...filteredBookings.map((b) => ({
+        kind: 'BOOKING',
+        id: b.id,
+        event_name: b.event_name,
+        seats: b.seats,
+        status: b.status,
+        idempotency_key: b.idempotency_key,
+        created_at: new Date(b.created_at),
+      })),
+    ].sort((a, b) => b.created_at - a.created_at);
+
+    fullTableBody.innerHTML = combined.length
+      ? combined
+          .map((r) => {
+            const badgeClass = `badge-${r.status.toLowerCase()}`;
+            const isActiveHold = r.kind === 'HOLD' && r.status === 'ACTIVE' && new Date(r.expires_at).getTime() > Date.now();
+            const metaCol = isActiveHold
+              ? `<span class="ttl-countdown" data-expires="${r.expires_at}">${formatRemaining(r.expires_at)}</span>`
+              : r.idempotency_key
+              ? `<code>${escapeHtml(r.idempotency_key.slice(0, 8))}...</code>`
+              : `<span class="muted">—</span>`;
+            let actionHtml = '<span class="muted">—</span>';
+            if (isActiveHold) {
+              actionHtml = `
+                <button class="btn btn-success btn-sm confirm-hold-btn" data-hold-id="${r.id}">Confirm</button>
+                <button class="btn btn-danger btn-sm cancel-hold-btn" data-hold-id="${r.id}">Cancel</button>
+              `;
+            } else if (r.kind === 'BOOKING' && r.status === 'CONFIRMED') {
+              actionHtml = `<button class="btn btn-danger btn-sm cancel-booking-btn" data-booking-id="${r.id}">Cancel</button>`;
+            }
+            return `
+            <tr>
+              <td><code>#${escapeHtml(r.id.slice(0, 6))}</code></td>
+              <td>${r.created_at.toLocaleDateString()}</td>
+              <td><strong>${escapeHtml(r.event_name)}</strong></td>
+              <td>${r.kind}</td>
+              <td>${r.seats}</td>
+              <td>${metaCol}</td>
+              <td><span class="badge ${badgeClass}">${r.status}</span></td>
+              <td style="white-space: nowrap;">${actionHtml}</td>
+            </tr>
+          `;
+          })
+          .join('')
+      : `<tr><td colspan="8" class="muted">No holds or bookings match this filter.</td></tr>`;
+  }
 
   if (filteredHolds.length === 0) {
     holdsEl.innerHTML = `<div class="card"><p class="muted">No holds match this filter.</p></div>`;
@@ -467,23 +649,26 @@ function renderHoldsAndBookings() {
       .map((h) => {
         const badgeClass = `badge-${h.status.toLowerCase()}`;
         const isActive = h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now();
+        const thumb = getEventImageById(h.event_id, h.event_name);
         return `
         <div class="card booking-card">
-          <div>
-            <div class="booking-card-top">
-              <div>
-                <h4>${escapeHtml(h.event_name)}</h4>
-                <p class="muted">Hold #${escapeHtml(h.id.slice(0, 8))}</p>
-              </div>
-              <span class="badge ${badgeClass}">${h.status}</span>
+          <div class="booking-card-top">
+            <div>
+              <h4>${escapeHtml(h.event_name)}</h4>
+              <p class="muted">Hold #${escapeHtml(h.id.slice(0, 8))}...</p>
             </div>
-            <div class="booking-meta-list" style="margin-top: 12px;">
+            <span class="badge ${badgeClass}">${h.status}</span>
+          </div>
+          <div class="booking-card-body">
+            <img class="booking-thumb" src="${thumb}" alt="${escapeHtml(h.event_name)}" />
+            <div class="booking-meta-list">
               <span>&#128101; Seats: <strong>${h.seats}</strong></span>
               <span>&#9201; ${
                 h.status === 'ACTIVE'
                   ? `<strong class="ttl-countdown" data-expires="${h.expires_at}">${formatRemaining(h.expires_at)}</strong>`
-                  : `Created ${new Date(h.created_at).toLocaleTimeString()}`
+                  : `Created: ${new Date(h.created_at).toLocaleTimeString()}`
               }</span>
+              <span>&#128197; Date: ${new Date(h.created_at).toLocaleDateString()}</span>
             </div>
           </div>
           ${
@@ -500,37 +685,35 @@ function renderHoldsAndBookings() {
       .join('');
   }
 
-  const filteredBookings =
-    state.bookingStatusFilter === 'ALL'
-      ? state.bookings
-      : state.bookings.filter((b) => b.status === state.bookingStatusFilter);
-
   if (filteredBookings.length === 0) {
     bookingsEl.innerHTML = `<div class="card"><p class="muted">No bookings match this filter.</p></div>`;
   } else {
     bookingsEl.innerHTML = filteredBookings
       .map((b) => {
         const badgeClass = `badge-${b.status.toLowerCase()}`;
+        const thumb = getEventImageById(b.event_id, b.event_name);
         return `
         <div class="card booking-card">
-          <div>
-            <div class="booking-card-top">
-              <div>
-                <h4>${escapeHtml(b.event_name)}</h4>
-                <p class="muted">Booking #${escapeHtml(b.id.slice(0, 8))}</p>
-              </div>
-              <span class="badge ${badgeClass}">${b.status}</span>
+          <div class="booking-card-top">
+            <div>
+              <h4>${escapeHtml(b.event_name)}</h4>
+              <p class="muted">Booking #${escapeHtml(b.id.slice(0, 8))}...</p>
             </div>
-            <div class="booking-meta-list" style="margin-top: 12px;">
+            <span class="badge ${badgeClass}">${b.status}</span>
+          </div>
+          <div class="booking-card-body">
+            <img class="booking-thumb" src="${thumb}" alt="${escapeHtml(b.event_name)}" />
+            <div class="booking-meta-list">
               <span>&#128101; Seats: <strong>${b.seats}</strong></span>
               <span>&#128273; Key: <code>${escapeHtml(b.idempotency_key.slice(0, 8))}...</code></span>
-              <span>&#128197; Booked: ${new Date(b.created_at).toLocaleDateString()}</span>
+              <span>&#128197; Booked on: ${new Date(b.created_at).toLocaleDateString()}</span>
             </div>
           </div>
           ${
             b.status === 'CONFIRMED'
               ? `<div class="booking-actions">
-                  <button class="btn btn-danger btn-sm cancel-booking-btn" data-booking-id="${b.id}">&#10005; Cancel Booking</button>
+                  <button class="btn btn-primary btn-sm get-ticket-btn" data-booking-id="${b.id}">Get tickets</button>
+                  <button class="btn btn-danger btn-sm cancel-booking-btn" data-booking-id="${b.id}">&#10005; Cancel booking</button>
                 </div>`
               : ''
           }
@@ -557,42 +740,14 @@ setInterval(() => {
   }
 }, 1000);
 
-// Auth Screen Switching (Login <-> Sign Up) + Top Navbar Actions
+// Auth Screen Switching (Sign Up <-> Login)
 function showAuthPane(pane) {
   $('#auth-login-pane').classList.toggle('hidden', pane !== 'login');
   $('#auth-signup-pane').classList.toggle('hidden', pane !== 'signup');
 }
 
-$('#go-signup-link').addEventListener('click', () => showAuthPane('signup'));
-$('#go-login-link').addEventListener('click', () => showAuthPane('login'));
-$('#home-signin-nav-btn').addEventListener('click', () => {
-  showAuthPane('login');
-  $('#login-email').focus();
-});
-
-document.querySelectorAll('.home-nav-link').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.home-nav-link').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    if (btn.dataset.homeAction !== 'home') {
-      showToast('Please sign in or create an account to access events and bookings.', 'success');
-      $('#login-email').focus();
-    }
-  });
-});
-
-$('#home-search-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    state.searchQuery = e.target.value;
-    showToast('Sign in to search and book live events!', 'success');
-    $('#login-email').focus();
-  }
-});
-
-$('#forgot-password-btn')?.addEventListener('click', () => {
-  showToast('Please sign up for a new account or contact your organizer to reset your password.', 'success');
-});
+$('#go-signup-link')?.addEventListener('click', () => showAuthPane('signup'));
+$('#go-login-link')?.addEventListener('click', () => showAuthPane('login'));
 
 const GOOGLE_LOGO_SVG = `
   <svg viewBox="0 0 24 24" width="22" height="22">
@@ -754,10 +909,11 @@ $('#logout-btn').addEventListener('click', () => {
 });
 
 // Navigation
-document.querySelectorAll('.nav-item').forEach((btn) => {
+document.querySelectorAll('.nav-item, .mobile-nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 $('#quick-create-btn').addEventListener('click', () => switchTab('create'));
+$('#sidebar-live-btn')?.addEventListener('click', () => switchTab('events'));
 $('#events-tab-create-btn').addEventListener('click', () => switchTab('create'));
 $('#view-all-events-btn').addEventListener('click', () => switchTab('events'));
 $('#view-all-bookings-btn').addEventListener('click', () => switchTab('bookings'));
@@ -765,6 +921,11 @@ $('#refresh-all-btn').addEventListener('click', loadAllData);
 $('#event-search').addEventListener('input', (e) => {
   state.searchQuery = e.target.value;
   renderEvents();
+});
+
+$('#booking-search')?.addEventListener('input', (e) => {
+  state.bookingSearchQuery = e.target.value;
+  renderHoldsAndBookings();
 });
 
 document.addEventListener('click', (e) => {
@@ -783,20 +944,108 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Create Event
+// 3-Step Create Event Wizard
+let wizardStep = 1;
+let selectedWizardCategory = 'Music';
+
+function setWizardStep(step) {
+  wizardStep = step;
+  [1, 2, 3].forEach((s) => {
+    $(`#wizard-step-${s}`)?.classList.toggle('hidden', s !== step);
+    document.querySelector(`.wizard-step-tab[data-step="${s}"]`)?.classList.toggle('active', s === step);
+  });
+  const titles = { 1: 'Event Details', 2: 'Select Theme', 3: 'Review & Publish' };
+  $('#wizard-step-title').textContent = titles[step];
+  $('#wizard-step-counter').innerHTML = `Step-0${step}<small>/03</small>`;
+
+  if (step === 2) renderThemePicker();
+  if (step === 3) renderWizardReview();
+}
+
+function renderThemePicker() {
+  const grid = $('#theme-picker-grid');
+  if (!grid) return;
+  grid.innerHTML = Object.entries(CATEGORY_IMAGES)
+    .map(
+      ([cat, img]) => `
+      <button type="button" class="theme-option ${selectedWizardCategory === cat ? 'selected' : ''}" data-theme-cat="${escapeHtml(cat)}">
+        <img src="${img}" alt="${escapeHtml(cat)}" />
+        <span>${escapeHtml(cat)}</span>
+      </button>
+    `
+    )
+    .join('');
+}
+
+function renderWizardReview() {
+  const name = $('#event-name').value.trim() || 'Untitled Event';
+  const venue = $('#event-venue').value.trim();
+  const date = $('#event-date').value;
+  const cap = Number($('#event-capacity').value) || 25;
+  const img = CATEGORY_IMAGES[selectedWizardCategory] || '/images/general.svg';
+  $('#wizard-review-box').innerHTML = `
+    <img src="${img}" alt="${escapeHtml(name)}" />
+    <div>
+      <h3 style="margin: 0 0 4px;">${escapeHtml(name)}</h3>
+      <p class="muted">${escapeHtml(selectedWizardCategory)}${venue ? ` • ${escapeHtml(venue)}` : ''}${date ? ` • ${escapeHtml(date)}` : ''}</p>
+      <p style="margin: 6px 0 0; font-size: 13px;">Fixed Capacity: <strong>${cap} seats</strong></p>
+    </div>
+  `;
+}
+
+$('#event-category')?.addEventListener('change', (e) => {
+  selectedWizardCategory = e.target.value;
+});
+
+$('#theme-picker-grid')?.addEventListener('click', (e) => {
+  const opt = e.target.closest('.theme-option');
+  if (!opt) return;
+  selectedWizardCategory = opt.dataset.themeCat;
+  $('#event-category').value = selectedWizardCategory;
+  renderThemePicker();
+});
+
+document.querySelectorAll('.wizard-step-tab').forEach((tab) => {
+  tab.addEventListener('click', () => setWizardStep(Number(tab.dataset.step)));
+});
+
+$('#wizard-next-1')?.addEventListener('click', () => {
+  if (!$('#event-name').value.trim()) {
+    showToast('Please enter an Event Name first.', 'error');
+    $('#event-name').focus();
+    return;
+  }
+  selectedWizardCategory = $('#event-category').value;
+  setWizardStep(2);
+});
+$('#wizard-back-2')?.addEventListener('click', () => setWizardStep(1));
+$('#wizard-next-2')?.addEventListener('click', () => setWizardStep(3));
+$('#wizard-back-3')?.addEventListener('click', () => setWizardStep(2));
+
+// Create Event Submit
 $('#create-event-form').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const parts = [selectedWizardCategory];
+  const venue = $('#event-venue').value.trim();
+  const date = $('#event-date').value;
+  const sponsor = $('#event-sponsor').value.trim();
+  if (venue) parts.push(venue);
+  if (date) parts.push(date);
+  if (sponsor) parts.push(`Hosted by ${sponsor}`);
+
   try {
     await api('/api/events', {
       method: 'POST',
       body: JSON.stringify({
         name: $('#event-name').value,
-        description: $('#event-desc').value,
+        description: parts.join(' • '),
         capacity: Number($('#event-capacity').value),
       }),
     });
     $('#create-event-form').reset();
     $('#event-capacity').value = '25';
+    selectedWizardCategory = 'Music';
+    setWizardStep(1);
     showToast('Event published!');
     await loadEvents();
     switchTab('dashboard');
@@ -826,11 +1075,175 @@ document.addEventListener('submit', async (e) => {
   }
 });
 
-// Delegated Confirm / Cancel Hold / Cancel Booking (works from both Dashboard table and My Bookings tab)
+let pendingCancelAction = null;
+
+function openCancelModal({ kind, id, eventName }) {
+  pendingCancelAction = { kind, id };
+  $('#cancel-modal-title').textContent = kind === 'hold' ? 'Cancel seat hold' : 'Cancel booking';
+  $('#cancel-modal-msg').textContent = `Are you sure you want to cancel your ${kind} for "${eventName}"? Those seats will be returned to inventory. This action cannot be undone.`;
+  $('#keep-booking-btn').textContent = kind === 'hold' ? 'Keep hold' : 'Keep booking';
+  $('#confirm-cancel-btn').textContent = kind === 'hold' ? 'Cancel hold' : 'Cancel booking';
+  $('#cancel-confirm-modal').classList.remove('hidden');
+}
+
+$('#keep-booking-btn')?.addEventListener('click', () => {
+  pendingCancelAction = null;
+  $('#cancel-confirm-modal').classList.add('hidden');
+});
+
+$('#confirm-cancel-btn')?.addEventListener('click', async () => {
+  if (!pendingCancelAction) return;
+  const { kind, id } = pendingCancelAction;
+  pendingCancelAction = null;
+  $('#cancel-confirm-modal').classList.add('hidden');
+  try {
+    if (kind === 'hold') {
+      await api(`/api/holds/${id}/cancel`, { method: 'POST' });
+      showToast('Hold cancelled and seats released.');
+    } else {
+      await api(`/api/bookings/${id}/cancel`, { method: 'POST' });
+      showToast('Booking cancelled and seats returned to inventory.');
+    }
+    await loadAllData();
+  } catch (err) {
+    showToast(err.message, 'error');
+    await loadAllData();
+  }
+});
+
+$('#ticket-close-btn')?.addEventListener('click', () => {
+  $('#ticket-modal').classList.add('hidden');
+});
+
+// Interactive Seat Map State & Handlers
+let seatMapEvent = null;
+let selectedSeatLabels = [];
+
+function openSeatMapModal(eventId) {
+  const ev = state.events.find((e) => e.id === eventId);
+  if (!ev) return;
+  seatMapEvent = ev;
+  selectedSeatLabels = [];
+  $('#seat-map-title').textContent = `${ev.name} — Choose a seat to book`;
+  $('#seat-map-sub').textContent = `${ev.remaining_seats} of ${ev.capacity} seats available`;
+  renderSeatMapGrid();
+  renderSeatCart();
+  $('#seat-map-modal').classList.remove('hidden');
+}
+
+function renderSeatMapGrid() {
+  if (!seatMapEvent) return;
+  const total = Math.min(seatMapEvent.capacity, 120);
+  const takenCount = seatMapEvent.capacity - seatMapEvent.remaining_seats;
+  const grid = $('#seat-map-grid');
+  const buttons = [];
+
+  for (let i = 0; i < total; i++) {
+    const row = Math.floor(i / 10) + 1;
+    const col = (i % 10) + 1;
+    const label = `${row}-${col}`;
+    const isTaken = i < takenCount;
+    const isSelected = selectedSeatLabels.includes(label);
+    const tierClass = row <= 3 ? 'avail-tier1' : row <= 6 ? 'avail-tier2' : 'avail-tier3';
+    const cls = isTaken ? 'taken-dot' : isSelected ? 'selected-dot' : tierClass;
+
+    buttons.push(
+      `<button type="button" class="seat-dot ${cls}" data-seat-label="${label}" ${isTaken ? 'disabled' : ''} title="Seat ${label}">${isSelected ? label : ''}</button>`
+    );
+  }
+  grid.innerHTML = buttons.join('');
+}
+
+function renderSeatCart() {
+  const listEl = $('#selected-seats-list');
+  const countEl = $('#seat-map-count');
+  const holdBtn = $('#seat-map-hold-btn');
+
+  countEl.textContent = `${selectedSeatLabels.length} Seat${selectedSeatLabels.length === 1 ? '' : 's'}`;
+  holdBtn.disabled = selectedSeatLabels.length === 0;
+
+  if (selectedSeatLabels.length === 0) {
+    listEl.innerHTML = `<p class="muted">Click any colored seat on the map to select it.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = selectedSeatLabels
+    .map(
+      (lbl) => `
+      <div class="selected-seat-item">
+        <span><strong>Seat ${escapeHtml(lbl)}</strong></span>
+        <button type="button" class="remove-seat-btn" data-remove-seat="${escapeHtml(lbl)}">&times;</button>
+      </div>
+    `
+    )
+    .join('');
+}
+
+$('#seat-map-close-btn')?.addEventListener('click', () => {
+  $('#seat-map-modal').classList.add('hidden');
+});
+
+$('#seat-map-grid')?.addEventListener('click', (e) => {
+  const dot = e.target.closest('.seat-dot[data-seat-label]');
+  if (!dot || dot.disabled || !seatMapEvent) return;
+  const lbl = dot.dataset.seatLabel;
+  if (selectedSeatLabels.includes(lbl)) {
+    selectedSeatLabels = selectedSeatLabels.filter((s) => s !== lbl);
+  } else {
+    if (selectedSeatLabels.length >= seatMapEvent.remaining_seats) {
+      showToast('No more available seats to select.', 'error');
+      return;
+    }
+    selectedSeatLabels.push(lbl);
+  }
+  renderSeatMapGrid();
+  renderSeatCart();
+});
+
+$('#selected-seats-list')?.addEventListener('click', (e) => {
+  const rm = e.target.closest('.remove-seat-btn');
+  if (!rm) return;
+  selectedSeatLabels = selectedSeatLabels.filter((s) => s !== rm.dataset.removeSeat);
+  renderSeatMapGrid();
+  renderSeatCart();
+});
+
+$('#seat-map-hold-btn')?.addEventListener('click', async () => {
+  if (!seatMapEvent || selectedSeatLabels.length === 0) return;
+  const btn = $('#seat-map-hold-btn');
+  btn.disabled = true;
+  try {
+    await api(`/api/events/${seatMapEvent.id}/holds`, {
+      method: 'POST',
+      body: JSON.stringify({
+        seats: selectedSeatLabels.length,
+        ttlSeconds: Number($('#seat-map-ttl').value),
+      }),
+    });
+    $('#seat-map-modal').classList.add('hidden');
+    showToast(`Held ${selectedSeatLabels.length} seat(s)! Confirm in My Bookings.`);
+    await loadAllData();
+    switchTab('bookings');
+  } catch (err) {
+    showToast(err.message, 'error');
+    await loadEvents();
+    openSeatMapModal(seatMapEvent.id);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Delegated Confirm / Cancel Hold / Cancel Booking / Get Tickets
 document.addEventListener('click', async (e) => {
   const confirmBtn = e.target.closest('.confirm-hold-btn');
   const cancelHoldBtn = e.target.closest('.cancel-hold-btn');
   const cancelBookingBtn = e.target.closest('.cancel-booking-btn');
+  const getTicketBtn = e.target.closest('.get-ticket-btn');
+  const seatMapBtn = e.target.closest('.open-seat-map-btn');
+
+  if (seatMapBtn) {
+    openSeatMapModal(seatMapBtn.dataset.eventId);
+  }
 
   if (confirmBtn) {
     const holdId = confirmBtn.dataset.holdId;
@@ -851,27 +1264,49 @@ document.addEventListener('click', async (e) => {
 
   if (cancelHoldBtn) {
     const holdId = cancelHoldBtn.dataset.holdId;
-    cancelHoldBtn.disabled = true;
-    try {
-      await api(`/api/holds/${holdId}/cancel`, { method: 'POST' });
-      showToast('Hold cancelled and seats released.');
-      await loadAllData();
-    } catch (err) {
-      showToast(err.message, 'error');
-      await loadAllData();
-    }
+    const hold = state.holds.find((h) => h.id === holdId);
+    openCancelModal({ kind: 'hold', id: holdId, eventName: hold?.event_name || 'this event' });
   }
 
   if (cancelBookingBtn) {
     const bookingId = cancelBookingBtn.dataset.bookingId;
-    cancelBookingBtn.disabled = true;
+    const booking = state.bookings.find((b) => b.id === bookingId);
+    openCancelModal({ kind: 'booking', id: bookingId, eventName: booking?.event_name || 'this event' });
+  }
+
+  if (getTicketBtn) {
+    const bookingId = getTicketBtn.dataset.bookingId;
+    const b = state.bookings.find((item) => item.id === bookingId);
+    if (!b) return;
+    $('#ticket-modal-body').innerHTML = `
+      <div style="border: 1px dashed #cbd5e1; border-radius: 12px; padding: 16px; background: #f8fafc;">
+        <span class="badge badge-confirmed">CONFIRMED</span>
+        <h4 style="margin: 10px 0 4px; font-size: 17px;">${escapeHtml(b.event_name)}</h4>
+        <p class="muted">Booking #${escapeHtml(b.id)}</p>
+        <div style="margin-top: 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px;">
+          <span>&#128101; Seats: <strong>${b.seats}</strong></span>
+          <span>&#128197; Booked on: ${new Date(b.created_at).toLocaleString()}</span>
+          <span>&#128273; Idempotency Key: <code>${escapeHtml(b.idempotency_key)}</code></span>
+        </div>
+      </div>
+    `;
+    $('#ticket-modal').classList.remove('hidden');
+  }
+
+  const quickJoinBtn = e.target.closest('.quick-join-btn');
+  if (quickJoinBtn) {
+    const eventId = quickJoinBtn.dataset.eventId;
+    quickJoinBtn.disabled = true;
     try {
-      await api(`/api/bookings/${bookingId}/cancel`, { method: 'POST' });
-      showToast('Booking cancelled and seats returned to inventory.');
+      await api(`/api/events/${eventId}/holds`, {
+        method: 'POST',
+        body: JSON.stringify({ seats: 1, ttlSeconds: 120 }),
+      });
+      showToast('Held 1 seat! Confirm in My Bookings before 2m TTL expires.');
       await loadAllData();
     } catch (err) {
       showToast(err.message, 'error');
-      await loadAllData();
+      await loadEvents();
     }
   }
 });
