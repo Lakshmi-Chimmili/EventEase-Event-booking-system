@@ -557,18 +557,38 @@ setInterval(() => {
   }
 }, 1000);
 
-// Auth Screen Switching (Welcome -> Login -> Sign Up)
+// Auth Screen Switching (Login <-> Sign Up) + Top Navbar Actions
 function showAuthPane(pane) {
-  $('#auth-welcome-pane').classList.toggle('hidden', pane !== 'welcome');
   $('#auth-login-pane').classList.toggle('hidden', pane !== 'login');
   $('#auth-signup-pane').classList.toggle('hidden', pane !== 'signup');
 }
 
-$('#continue-email-btn').addEventListener('click', () => showAuthPane('login'));
-$('#welcome-login-link').addEventListener('click', () => showAuthPane('login'));
-$('#welcome-signup-btn').addEventListener('click', () => showAuthPane('signup'));
 $('#go-signup-link').addEventListener('click', () => showAuthPane('signup'));
 $('#go-login-link').addEventListener('click', () => showAuthPane('login'));
+$('#home-signin-nav-btn').addEventListener('click', () => {
+  showAuthPane('login');
+  $('#login-email').focus();
+});
+
+document.querySelectorAll('.home-nav-link').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.home-nav-link').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (btn.dataset.homeAction !== 'home') {
+      showToast('Please sign in or create an account to access events and bookings.', 'success');
+      $('#login-email').focus();
+    }
+  });
+});
+
+$('#home-search-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    state.searchQuery = e.target.value;
+    showToast('Sign in to search and book live events!', 'success');
+    $('#login-email').focus();
+  }
+});
 
 // Auth Submits
 $('#login-form').addEventListener('submit', async (e) => {

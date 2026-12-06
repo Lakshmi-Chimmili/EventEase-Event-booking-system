@@ -9,88 +9,82 @@
 <body>
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <!-- Festive Pastel Starting / Auth View -->
-  <section id="auth-section" class="auth-wrapper">
-    <div class="auth-phone-card">
-      <!-- Festive Bunting & Confetti SVG -->
-      <svg class="bunting-svg" viewBox="0 0 400 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M-10 8 Q 200 46 410 8" stroke="#c084fc" stroke-width="2" fill="none" />
-        <polygon points="28,17 58,22 40,52" fill="#d8b4fe" stroke="#9333ea" stroke-opacity="0.25" />
-        <polygon points="88,24 118,27 101,57" fill="#fde68a" stroke="#d97706" stroke-opacity="0.25" />
-        <polygon points="150,28 180,29 165,60" fill="#f9a8d4" stroke="#db2777" stroke-opacity="0.25" />
-        <polygon points="216,29 246,28 231,60" fill="#d8b4fe" stroke="#9333ea" stroke-opacity="0.25" />
-        <polygon points="280,27 310,24 297,57" fill="#fde68a" stroke="#d97706" stroke-opacity="0.25" />
-        <polygon points="342,22 372,17 360,52" fill="#f9a8d4" stroke="#db2777" stroke-opacity="0.25" />
-        <rect x="44" y="6" width="8" height="8" rx="1.5" transform="rotate(20 44 6)" fill="#f472b6" opacity="0.6" />
-        <rect x="330" y="10" width="8" height="8" rx="1.5" transform="rotate(-15 330 10)" fill="#60a5fa" opacity="0.6" />
-        <circle cx="195" cy="12" r="4" fill="#fbbf24" opacity="0.7" />
-      </svg>
-
-      <!-- Step 1: Welcome Screen -->
-      <div id="auth-welcome-pane" class="auth-pane">
-        <div class="auth-brand-pill">
-          <span class="brand-badge">EE</span>
-          <span>EventEase</span>
+  <!-- TickyFast-Style Home / Auth View -->
+  <section id="auth-section" class="home-auth-page">
+    <header class="home-navbar">
+      <div class="home-nav-inner">
+        <div class="ticket-logo">
+          <span>EVENTEASE</span>
         </div>
-        <h1 class="auth-heading">Let’s get started</h1>
-        <p class="auth-sub">Sign up or login to see what’s happening near you.</p>
+        <nav class="home-nav-links">
+          <button type="button" class="home-nav-link active" data-home-action="home">Home</button>
+          <button type="button" class="home-nav-link" data-home-action="events">Events</button>
+          <button type="button" class="home-nav-link" data-home-action="activities">Activities</button>
+          <button type="button" class="home-nav-link" data-home-action="contact">Contact us</button>
+        </nav>
+        <div class="home-nav-right">
+          <div class="home-search-pill">
+            <span>&#128269;</span>
+            <input type="search" id="home-search-input" placeholder="Search Event" />
+          </div>
+          <button type="button" id="home-signin-nav-btn" class="btn-purple-sm">Sign In</button>
+        </div>
+      </div>
+    </header>
 
-        <div class="auth-welcome-actions">
-          <button type="button" id="continue-email-btn" class="btn-pill-purple">Continue With Email</button>
-          <button type="button" id="welcome-signup-btn" class="btn-pill-outline">Create New Account</button>
+    <div class="home-center-stage">
+      <div class="ticky-card">
+        <div class="ticky-left">
+          <div class="ticky-orb"></div>
+          <div class="ticky-left-text">
+            <h2>Welcome<br />To<br />EventEase</h2>
+            <p>Limited-capacity events with zero-oversell seat locks.</p>
+          </div>
         </div>
 
-        <p class="auth-switch-text">
-          Already have an account? <button type="button" id="welcome-login-link" class="link-btn">Log in</button>
-        </p>
-      </div>
-
-      <!-- Step 2: Login Screen -->
-      <div id="auth-login-pane" class="auth-pane hidden">
-        <h1 class="auth-heading">Hello again</h1>
-        <p class="auth-sub">Welcome back, you’ve been missed</p>
-
-        <form id="login-form" class="stack" style="margin-top: 22px;">
-          <div class="pill-input-wrap">
-            <span class="pill-input-icon">&#9993;</span>
-            <input type="email" id="login-email" required placeholder="Enter Email" />
+        <div class="ticky-right">
+          <!-- Sign In Form -->
+          <div id="auth-login-pane">
+            <h1 class="ticky-title">Sign In</h1>
+            <form id="login-form" class="stack">
+              <label>
+                <span>Email Address <em class="req">*</em></span>
+                <input type="email" id="login-email" required placeholder="you@example.com" />
+              </label>
+              <label>
+                <span>Password <em class="req">*</em></span>
+                <input type="password" id="login-password" required placeholder="••••••••" />
+              </label>
+              <button type="submit" class="btn-purple-full">Log In</button>
+            </form>
+            <p class="auth-switch-text">
+              Don’t have an account? <button type="button" id="go-signup-link" class="link-btn">Sign Up</button>
+            </p>
           </div>
-          <div class="pill-input-wrap">
-            <span class="pill-input-icon">&#128274;</span>
-            <input type="password" id="login-password" required placeholder="Enter Password" />
-          </div>
-          <button type="submit" class="btn-pill-purple">Login</button>
-        </form>
 
-        <p class="auth-switch-text">
-          Don’t have an account? <button type="button" id="go-signup-link" class="link-btn">Sign up</button>
-        </p>
-      </div>
-
-      <!-- Step 3: Sign Up Screen -->
-      <div id="auth-signup-pane" class="auth-pane hidden">
-        <h1 class="auth-heading">Join EventEase</h1>
-        <p class="auth-sub">Create your account to hold &amp; book seats.</p>
-
-        <form id="signup-form" class="stack" style="margin-top: 22px;">
-          <div class="pill-input-wrap">
-            <span class="pill-input-icon">&#128100;</span>
-            <input type="text" id="signup-name" required placeholder="Full Name" />
+          <!-- Sign Up Form -->
+          <div id="auth-signup-pane" class="hidden">
+            <h1 class="ticky-title">Sign Up</h1>
+            <form id="signup-form" class="stack">
+              <label>
+                <span>Full Name <em class="req">*</em></span>
+                <input type="text" id="signup-name" required placeholder="Alex Rivera" />
+              </label>
+              <label>
+                <span>Email Address <em class="req">*</em></span>
+                <input type="email" id="signup-email" required placeholder="alex@example.com" />
+              </label>
+              <label>
+                <span>Password (min 6 chars) <em class="req">*</em></span>
+                <input type="password" id="signup-password" required minlength="6" placeholder="••••••••" />
+              </label>
+              <button type="submit" class="btn-purple-full">Create Account</button>
+            </form>
+            <p class="auth-switch-text">
+              Already have an account? <button type="button" id="go-login-link" class="link-btn">Sign In</button>
+            </p>
           </div>
-          <div class="pill-input-wrap">
-            <span class="pill-input-icon">&#9993;</span>
-            <input type="email" id="signup-email" required placeholder="Enter Email" />
-          </div>
-          <div class="pill-input-wrap">
-            <span class="pill-input-icon">&#128274;</span>
-            <input type="password" id="signup-password" required minlength="6" placeholder="Create Password (min 6 chars)" />
-          </div>
-          <button type="submit" class="btn-pill-purple">Sign Up</button>
-        </form>
-
-        <p class="auth-switch-text">
-          Already have an account? <button type="button" id="go-login-link" class="link-btn">Login</button>
-        </p>
+        </div>
       </div>
     </div>
   </section>
