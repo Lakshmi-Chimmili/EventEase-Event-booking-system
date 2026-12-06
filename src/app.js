@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import { hashPassword, verifyPassword, signToken, requireAuth } from './auth.js';
+import { seedSampleEventsIfEmpty } from './seed.js';
 import {
   AppError,
   createEvent,
@@ -28,10 +29,22 @@ function asyncHandler(fn) {
   return (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 }
 
-export function createApp(db) {
+export function createApp(db, options = {}) {
   const app = express();
   app.use(cors());
   app.use(express.json());
+
+  let seedPromise = null;
+  const ensureSeeded = () => {
+    if (!options.seedOnFirstRead) return Promise.resolve();
+    if (!seedPromise) {
+      seedPromise = seedSampleEventsIfEmpty(db).catch((err) => {
+        console.error('Sample event seeding error:', err);
+        seedPromise = null;
+      });
+    }
+    return seedPromise;
+  };
 
   app.get('/health', (_req, res) => {
     res.status(200).json({
@@ -160,6 +173,7 @@ export function createApp(db) {
     '/api/events',
     requireAuth,
     asyncHandler(async (_req, res) => {
+      await ensureSeeded();
       const events = await listEvents(db);
       res.json({ events });
     })

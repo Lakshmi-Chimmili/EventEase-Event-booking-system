@@ -32,6 +32,7 @@ async function initPostgres(databaseUrl) {
 
   return {
     mode: 'postgres',
+    isInitialized: () => true,
     query: (text, params = []) => pool.query(text, params),
     withTransaction: async (fn) => {
       const client = await pool.connect();
@@ -95,6 +96,7 @@ function createLazyPgliteHandle(dataDir, { isSingleton = false } = {}) {
 
   return {
     mode: 'pglite',
+    isInitialized: () => Boolean(pglite),
     query: (text, params = []) =>
       runExclusive(async () => {
         const instance = await ensureReady();

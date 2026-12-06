@@ -24,9 +24,12 @@ async function main() {
       '[warn] DATABASE_URL is not set; running with embedded PGlite. Set DATABASE_URL in Render for persistent PostgreSQL and lower memory usage.'
     );
   }
-  const app = createApp(db);
+  const app = createApp(db, { seedOnFirstRead: true });
 
   const sweeper = setInterval(() => {
+    if (typeof db.isInitialized === 'function' && !db.isInitialized()) {
+      return;
+    }
     sweepExpiredHolds(db).catch((err) => {
       console.error('Hold sweeper error:', err);
     });
@@ -38,9 +41,11 @@ async function main() {
     console.log(
       `EventEase server listening on http://localhost:${PORT} (bound to ${HOST}:${PORT}, db=${db.mode}, rss=${rssMb}MB)`
     );
-    seedSampleEventsIfEmpty(db).catch((err) => {
-      console.error('Sample event seeding error:', err);
-    });
+    if (db.mode === 'postgres') {
+      seedSampleEventsIfEmpty(db).catch((err) => {
+        console.error('Sample event seeding error:', err);
+      });
+    }
   });
 
   const shutdown = async () => {
