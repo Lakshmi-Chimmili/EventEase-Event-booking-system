@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
-import { PGlite } from '@electric-sql/pglite';
 import { SCHEMA_SQL } from './schema.js';
 
 const { Pool } = pg;
@@ -57,7 +56,8 @@ export async function createDatabase(options = {}) {
   }
 
   // Local persisted PGlite fallback when DATABASE_URL is not configured.
-  // Store in os.tmpdir() by default to avoid OneDrive/cloud-sync file locks on Windows.
+  // Lazy-loaded so production Postgres deployments don't allocate PGlite WASM memory.
+  const { PGlite } = await import('@electric-sql/pglite');
   const dataDir =
     options.pgliteDir ??
     process.env.PGLITE_DIR ??
