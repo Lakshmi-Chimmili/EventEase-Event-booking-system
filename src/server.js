@@ -5,11 +5,11 @@ import { sweepExpiredHolds } from './bookingService.js';
 import { seedSampleEventsIfEmpty } from './seed.js';
 
 const PORT = Number(process.env.PORT || 3000);
+const HOST = '0.0.0.0';
 const SWEEP_INTERVAL_MS = Number(process.env.SWEEP_INTERVAL_MS || 5000);
 
 async function main() {
   const db = await createDatabase();
-  await seedSampleEventsIfEmpty(db);
   const app = createApp(db);
 
   const sweeper = setInterval(() => {
@@ -19,8 +19,11 @@ async function main() {
   }, SWEEP_INTERVAL_MS);
   sweeper.unref();
 
-  const server = app.listen(PORT, () => {
-    console.log(`EventEase server listening on http://localhost:${PORT} (db=${db.mode})`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`EventEase server listening on http://${HOST}:${PORT} (db=${db.mode})`);
+    seedSampleEventsIfEmpty(db).catch((err) => {
+      console.error('Sample event seeding error:', err);
+    });
   });
 
   const shutdown = async () => {
