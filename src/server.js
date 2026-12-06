@@ -36,6 +36,16 @@ async function main() {
   }, SWEEP_INTERVAL_MS);
   sweeper.unref();
 
+  const memMonitor = setInterval(() => {
+    const mem = process.memoryUsage();
+    const rssMb = Math.round(mem.rss / 1024 / 1024);
+    const heapMb = Math.round(mem.heapUsed / 1024 / 1024);
+    if (rssMb >= 380) {
+      console.warn(`[memory] High RSS warning: rss=${rssMb}MB heapUsed=${heapMb}MB db=${db.mode}`);
+    }
+  }, 60000);
+  memMonitor.unref();
+
   const server = app.listen(PORT, HOST, () => {
     const rssMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
     console.log(
@@ -50,6 +60,7 @@ async function main() {
 
   const shutdown = async () => {
     clearInterval(sweeper);
+    clearInterval(memMonitor);
     server.close(async () => {
       await db.close();
       process.exit(0);
