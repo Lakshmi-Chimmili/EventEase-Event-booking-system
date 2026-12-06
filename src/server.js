@@ -19,11 +19,6 @@ process.on('unhandledRejection', (reason) => {
 
 async function main() {
   const db = await createDatabase();
-  if (db.mode === 'pglite' && process.env.NODE_ENV === 'production') {
-    console.warn(
-      '[warn] DATABASE_URL is not set; running with embedded PGlite. Set DATABASE_URL in Render for persistent PostgreSQL and lower memory usage.'
-    );
-  }
   const app = createApp(db, { seedOnFirstRead: true });
 
   const sweeper = setInterval(() => {

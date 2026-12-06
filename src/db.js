@@ -1,19 +1,15 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import pg from 'pg';
 import { SCHEMA_SQL } from './schema.js';
 
 const { Pool } = pg;
 
-// Module-level singletons to prevent duplicate database/WASM initialization
-let sharedPostgresDb = null;
-let sharedPostgresInitPromise = null;
-const pgliteSingletons = new Map();
+let sharedDb = null;
+let sharedInitPromise = null;
 
 async function initPostgres(databaseUrl) {
   const sslRequired =
     process.env.PGSSLMODE === 'require' ||
+    process.env.NODE_ENV === 'production' ||
     databaseUrl.includes('sslmode=require') ||
     databaseUrl.includes('neon.tech') ||
     databaseUrl.includes('render.com') ||
@@ -28,7 +24,7 @@ async function initPostgres(databaseUrl) {
 
   await pool.query(SCHEMA_SQL);
   const rssMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
-  console.log(`[db] PostgreSQL pool connected (rss=${rssMb}MB)`);
+  console.log(`[db] Neon/PostgreSQL pool connected (rss=${rssMb}MB)`);
 
   return {
     mode: 'postgres',
@@ -53,131 +49,40 @@ async function initPostgres(databaseUrl) {
       }
     },
     close: async () => {
-      sharedPostgresDb = null;
-      sharedPostgresInitPromise = null;
+      sharedDb = null;
+      sharedInitPromise = null;
       await pool.end();
     },
   };
 }
 
-function createLazyPgliteHandle(dataDir, { isSingleton = false } = {}) {
-  let pglite = null;
-  let initPromise = null;
-  let mutex = Promise.resolve();
-
-  const ensureReady = async () => {
-    if (pglite) return pglite;
-    if (!initPromise) {
-      initPromise = (async () => {
-        const { PGlite } = await import('@electric-sql/pglite');
-        if (dataDir !== 'memory://' && !dataDir.startsWith('memory://')) {
-          fs.mkdirSync(dataDir, { recursive: true });
-        }
-        const instance = new PGlite(dataDir, { relaxedDurability: true });
-        await instance.exec(SCHEMA_SQL);
-        pglite = instance;
-        const rssMb = Math.round(process.memoryUsage().rss / 1024 / 1024);
-        console.log(`[db] PGlite initialized at ${dataDir} (rss=${rssMb}MB)`);
-        return instance;
-      })().catch((err) => {
-        console.error('[db] PGlite initialization failed:', err);
-        initPromise = null;
-        throw err;
-      });
-    }
-    return initPromise;
-  };
-
-  const runExclusive = (task) => {
-    const next = mutex.then(task, task);
-    mutex = next.catch(() => {});
-    return next;
-  };
-
-  return {
-    mode: 'pglite',
-    isInitialized: () => Boolean(pglite),
-    query: (text, params = []) =>
-      runExclusive(async () => {
-        const instance = await ensureReady();
-        return instance.query(text, params);
-      }),
-    withTransaction: (fn) =>
-      runExclusive(async () => {
-        const instance = await ensureReady();
-        await instance.query('BEGIN');
-        try {
-          const result = await fn({
-            query: (text, params = []) => instance.query(text, params),
-          });
-          await instance.query('COMMIT');
-          return result;
-        } catch (err) {
-          try {
-            await instance.query('ROLLBACK');
-          } catch {
-            // Ignore rollback errors
-          }
-          throw err;
-        }
-      }),
-    close: async () => {
-      if (isSingleton) {
-        pgliteSingletons.delete(dataDir);
-      }
-      if (initPromise) {
-        try {
-          const instance = await initPromise;
-          await instance.close();
-        } catch {
-          // Ignore close errors if initialization failed
-        }
-        pglite = null;
-        initPromise = null;
-      }
-    },
-  };
-}
-
 /**
- * Creates or returns a shared database handle backed by either:
- * - PostgreSQL (`pg.Pool`) when `databaseUrl` is provided, or
- * - Lazy-loaded, singleton-shared `@electric-sql/pglite` when `DATABASE_URL` is unset.
+ * Creates or returns the shared PostgreSQL (`pg.Pool`) database handle
+ * using `DATABASE_URL` (e.g. Neon PostgreSQL).
  */
 export async function createDatabase(options = {}) {
   const databaseUrl = options.databaseUrl ?? process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error(
+      'DATABASE_URL environment variable is required. Set it to your Neon PostgreSQL connection string.'
+    );
+  }
 
-  if (databaseUrl) {
-    if (!options.databaseUrl) {
-      if (sharedPostgresDb) return sharedPostgresDb;
-      if (!sharedPostgresInitPromise) {
-        sharedPostgresInitPromise = initPostgres(databaseUrl)
-          .then((db) => {
-            sharedPostgresDb = db;
-            return db;
-          })
-          .catch((err) => {
-            sharedPostgresInitPromise = null;
-            throw err;
-          });
-      }
-      return sharedPostgresInitPromise;
+  if (!options.databaseUrl) {
+    if (sharedDb) return sharedDb;
+    if (!sharedInitPromise) {
+      sharedInitPromise = initPostgres(databaseUrl)
+        .then((db) => {
+          sharedDb = db;
+          return db;
+        })
+        .catch((err) => {
+          sharedInitPromise = null;
+          throw err;
+        });
     }
-    return initPostgres(databaseUrl);
+    return sharedInitPromise;
   }
 
-  const dataDir =
-    options.pgliteDir ??
-    process.env.PGLITE_DIR ??
-    path.join(os.tmpdir(), 'eventease-pgdata');
-
-  // Keep in-memory test instances isolated; share disk-backed PGlite as a singleton
-  if (dataDir === 'memory://' || dataDir.startsWith('memory://')) {
-    return createLazyPgliteHandle(dataDir, { isSingleton: false });
-  }
-
-  if (!pgliteSingletons.has(dataDir)) {
-    pgliteSingletons.set(dataDir, createLazyPgliteHandle(dataDir, { isSingleton: true }));
-  }
-  return pgliteSingletons.get(dataDir);
+  return initPostgres(databaseUrl);
 }

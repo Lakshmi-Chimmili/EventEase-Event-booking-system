@@ -39,9 +39,9 @@ function assertReconciled(event) {
   );
 }
 
-describe('EventEase Booking Guarantees (G1-G5)', () => {
+describe('EventEase Booking Guarantees (G1-G5)', { skip: !process.env.DATABASE_URL && 'DATABASE_URL not set' }, () => {
   before(async () => {
-    db = await createDatabase({ pgliteDir: 'memory://' });
+    db = await createDatabase();
     const app = createApp(db);
     await new Promise((resolve) => {
       server = app.listen(0, () => {
