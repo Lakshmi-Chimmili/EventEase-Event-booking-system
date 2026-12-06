@@ -20,7 +20,7 @@ async function main() {
   sweeper.unref();
 
   const server = app.listen(PORT, HOST, () => {
-    console.log(`EventEase server listening on http://${HOST}:${PORT} (db=${db.mode})`);
+    console.log(`EventEase server listening on http://localhost:${PORT} (bound to ${HOST}:${PORT}, db=${db.mode})`);
     seedSampleEventsIfEmpty(db).catch((err) => {
       console.error('Sample event seeding error:', err);
     });
