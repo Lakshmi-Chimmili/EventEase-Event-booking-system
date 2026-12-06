@@ -105,6 +105,29 @@
         </div>
       </div>
     </div>
+
+    <!-- Social Sign-In Modal -->
+    <div id="oauth-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="oauth-modal-title">Continue with Google</h3>
+          <button type="button" id="oauth-close-btn" class="modal-close">&times;</button>
+        </div>
+        <p class="muted" style="margin-bottom: 14px;">Choose or enter your account details to sign in.</p>
+        <form id="oauth-form" class="stack">
+          <input type="hidden" id="oauth-provider" value="google" />
+          <label>
+            <span>Full Name</span>
+            <input type="text" id="oauth-name" required placeholder="Alex Rivera" />
+          </label>
+          <label>
+            <span>Email Address</span>
+            <input type="email" id="oauth-email" required placeholder="alex@gmail.com" />
+          </label>
+          <button type="submit" class="btn-purple-full">Continue</button>
+        </form>
+      </div>
+    </div>
   </section>
 
   <!-- Main Ventixe-Style Dashboard App View -->

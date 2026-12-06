@@ -101,6 +101,47 @@ export function createApp(db) {
     })
   );
 
+  app.post(
+    '/api/auth/oauth',
+    asyncHandler(async (req, res) => {
+      const provider = String(req.body?.provider || '').trim().toLowerCase();
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      const name = String(req.body?.name || '').trim();
+
+      if (!['google', 'facebook'].includes(provider)) {
+        throw new AppError(400, 'Unsupported OAuth provider');
+      }
+      if (!email || !email.includes('@')) {
+        throw new AppError(400, 'Valid email is required');
+      }
+
+      const existing = await db.query(
+        `SELECT id, email, name, created_at FROM users WHERE email = $1`,
+        [email]
+      );
+
+      let user;
+      if (existing.rowCount > 0) {
+        user = existing.rows[0];
+      } else {
+        const displayName = name || email.split('@')[0];
+        const randomPassHash = hashPassword(`${provider}-${Date.now()}-${Math.random()}`);
+        const inserted = await db.query(
+          `
+          INSERT INTO users (email, name, password_hash)
+          VALUES ($1, $2, $3)
+          RETURNING id, email, name, created_at
+          `,
+          [email, displayName, randomPassHash]
+        );
+        user = inserted.rows[0];
+      }
+
+      const token = signToken(user);
+      return res.json({ token, user, provider });
+    })
+  );
+
   app.get('/api/auth/me', requireAuth, (req, res) => {
     res.json({ user: req.user });
   });

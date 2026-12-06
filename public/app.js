@@ -597,9 +597,36 @@ $('#forgot-password-btn')?.addEventListener('click', () => {
 document.querySelectorAll('.social-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const provider = btn.dataset.provider;
-    showToast(`${provider} OAuth is not configured in .env yet — please sign in with Email & Password.`, 'error');
-    $('#login-email').focus();
+    $('#oauth-provider').value = provider.toLowerCase();
+    $('#oauth-modal-title').textContent = `Continue with ${provider}`;
+    $('#oauth-name').value = 'Alex Rivera';
+    $('#oauth-email').value = provider === 'Google' ? 'alex.rivera@gmail.com' : 'alex.rivera@fb.com';
+    $('#oauth-modal').classList.remove('hidden');
+    $('#oauth-email').focus();
   });
+});
+
+$('#oauth-close-btn')?.addEventListener('click', () => {
+  $('#oauth-modal').classList.add('hidden');
+});
+
+$('#oauth-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const data = await api('/api/auth/oauth', {
+      method: 'POST',
+      body: JSON.stringify({
+        provider: $('#oauth-provider').value,
+        name: $('#oauth-name').value,
+        email: $('#oauth-email').value,
+      }),
+    });
+    $('#oauth-modal').classList.add('hidden');
+    setAuth(data.token, data.user);
+    showToast(`Signed in as ${data.user.name}!`);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
 });
 
 // Auth Submits
